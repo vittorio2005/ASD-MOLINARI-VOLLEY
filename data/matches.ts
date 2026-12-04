@@ -6,7 +6,7 @@
  */
 
 export const CLUB_NAME = "FacileRent Molinari Napoli";
-export const MATCHES_LAST_CHECK = "3 novembre 2026";
+export const MATCHES_LAST_CHECK = "4 dicembre 2026";
 
 export const categories = [
   { id: "serie-b2", label: "Serie B2 femminile" },
@@ -111,8 +111,11 @@ export const matches: VolleyMatch[] = [
     home: CLUB_NAME,
     away: "SantoroCreativeHub Salerno",
     venue: "PalaVesuvio (Pal. C. Ivan Meriggioli) · Ponticelli, Napoli",
-    status: "scheduled",
-    sourceUrl: "https://www.federvolley.it/serie-b2-femminile-calendario",
+    status: "played",
+    homeSets: 2,
+    awaySets: 3,
+    sets: ["15–25", "23–25", "25–19", "25–14", "8–15"],
+    sourceUrl: "https://www.irno24.it/cuore-e-carattere-per-la-santoro-creative-hub-2-3-su-molinari-napoli",
   },
   {
     id: "b2-11641",
@@ -124,8 +127,11 @@ export const matches: VolleyMatch[] = [
     home: CLUB_NAME,
     away: "Enzo FLV Cerignola",
     venue: "PalaVesuvio (Pal. C. Ivan Meriggioli) · Ponticelli, Napoli",
-    status: "scheduled",
-    sourceUrl: "https://www.federvolley.it/serie-b2-femminile-calendario",
+    status: "played",
+    homeSets: 0,
+    awaySets: 3,
+    sets: ["19–25", "21–25", "20–25"],
+    sourceUrl: "https://www.fipavpugliamagazine.it/2020/2026/11/26/26-11-2026-il-punto-sui-campionati-delle-pugliesi-di-serie-b/",
   },
   {
     id: "b2-11649",
@@ -137,8 +143,11 @@ export const matches: VolleyMatch[] = [
     home: "Villa Sorriso Pall. S. Lucido",
     away: CLUB_NAME,
     venue: "Palazzetto Don Pino Puglisi · San Lucido (CS)",
-    status: "scheduled",
-    sourceUrl: "https://www.federvolley.it/serie-b2-femminile-calendario",
+    status: "played",
+    homeSets: 2,
+    awaySets: 3,
+    sets: ["13–25", "25–23", "26–24", "22–25", "9–15"],
+    sourceUrl: "https://informareonline.com/facilerent-molinari-napoli-torna-alla-vittoria-3-2-in-trasferta-a-san-lucido",
   },
   {
     id: "b2-11655",
