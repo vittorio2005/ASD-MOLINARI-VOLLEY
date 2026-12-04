@@ -62,8 +62,6 @@ export default function Home() {
             </div>
 
             <div className="hero-visual">
-              <div className="hero-outline outline-large" aria-hidden="true" />
-              <div className="hero-outline outline-small" aria-hidden="true" />
               <div className="hero-disc">
                 <Image
                   src="/ASD-MOLINARI-VOLLEY/images/LOGO_HERO_WHITE.PNG"
