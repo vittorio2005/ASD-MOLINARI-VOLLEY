@@ -262,6 +262,7 @@ const calendarCSS = String.raw`
 .mv28-heroAsideInteractive .mv28-heroCurrent { font-size:clamp(60px,7vw,105px); white-space:nowrap; }
 .mv28-heroAsideInteractive .mv28-heroCurrentLong { font-size:clamp(39px,4vw,57px); letter-spacing:-.025em; }
 .mv28-heroAsideInteractive .mv28-heroHint { margin-top:17px; padding:8px 12px; border:1px solid rgba(255,255,255,.48); background:rgba(255,255,255,.13); border-radius:7px; color:#fff; font-size:10px; font-weight:900; letter-spacing:.09em; }
+.mv28-heroHintShort { display:none; }
 .mv28-heroAsideInteractive .mv28-heroSelect { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; z-index:1; }
 .mv28-heroAsideInteractive .mv28-heroSelect:focus-visible { outline:0; }
 .mv28-heroAsideInteractive .mv28-heroSelect option { color:#142d5b; background:#fff; }
@@ -272,11 +273,50 @@ const calendarCSS = String.raw`
  .mv28-heroAsideInteractive .mv28-heroCurrentLong { font-size:42px; }
 }
 @media(max-width:640px){
- .mv28-heroAsideInteractive .mv28-heroCurrent { font-size:56px; }
- .mv28-heroAsideInteractive .mv28-heroCurrentLong { font-size:36px; }
- .mv28-heroAsideInteractive .mv28-heroHint { margin-top:0; margin-left:auto; font-size:9px; white-space:nowrap; }
- .mv28-heroAsideInteractive p { flex:1; }
- .mv28-contentSection { scroll-margin-top:78px; }
+  /* Valore selezionato e pulsante sempre visibili, senza etichette ripetute. */
+  .mv28-heroAsideInteractive {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    gap:10px 12px;
+    min-height:0;
+    padding:19px 18px;
+    text-align:left;
+    border-radius:12px;
+  }
+  .mv28-heroAsideInteractive > span:first-child {
+    display:block;
+    grid-column:1/-1;
+    font-size:10px;
+  }
+  .mv28-heroAsideInteractive .mv28-heroCurrent {
+    grid-column:1;
+    min-width:0;
+    margin:0;
+    font-size:clamp(40px,11vw,56px);
+    line-height:1;
+  }
+  .mv28-heroAsideInteractive .mv28-heroCurrentLong {
+    font-size:clamp(30px,8vw,40px);
+  }
+  .mv28-heroAsideInteractive > .mv28-heroHint {
+    display:inline-flex;
+    grid-column:2;
+    align-items:center;
+    justify-self:end;
+    margin:0;
+    padding:10px 12px;
+    font-size:10px;
+    white-space:nowrap;
+  }
+  .mv28-heroAsideInteractive p {
+    grid-column:1/-1;
+    margin:0;
+    font-size:10px;
+  }
+  .mv28-heroHintFull { display:none; }
+  .mv28-heroHintShort { display:inline; }
+  .mv28-contentSection { scroll-margin-top:78px; }
 }
 
 `;
@@ -595,8 +635,14 @@ export default function CalendarioPage() {
               <label className="mv28-heroAside mv28-heroAsideInteractive" aria-label="Seleziona la squadra per vedere il calendario">
                 <span>SCEGLI LA SQUADRA</span>
                 <strong className={`mv28-heroCurrent ${categoryAbbr.length > 3 ? "mv28-heroCurrentLong" : ""}`}>{categoryAbbr}</strong>
-                <p>{categoryLabel.toUpperCase()}{category === "serie-b2" ? <><br />GIRONE I</> : null}</p>
-                <span className="mv28-heroHint">CAMBIA SQUADRA ⌄</span>
+                {category === "all" ? null : (
+                  <p>{category === "serie-b2" ? <>FEMMINILE<br />GIRONE I</> : categoryLabel.toUpperCase()}</p>
+                )}
+                <span className="mv28-heroHint">
+                  <span className="mv28-heroHintFull">CAMBIA SQUADRA</span>
+                  <span className="mv28-heroHintShort">CAMBIA</span>
+                  <span aria-hidden="true">⌄</span>
+                </span>
                 <select
                   className="mv28-heroSelect"
                   aria-label="Scegli la squadra per visualizzare le sue gare"
