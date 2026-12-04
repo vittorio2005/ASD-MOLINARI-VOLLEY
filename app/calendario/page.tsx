@@ -343,29 +343,29 @@ const CATEGORY_SHORT: Record<CategoryId, string> = {
 
 
 /**
- * Classifica Serie B2 femminile · Girone I, dopo la 3ª giornata.
- * Trascrizione dal foglio "Classifica" dell'Excel FIPAV 2026/27 fornito il 3/11/2026.
- * Ordine federale conservato, incluso il fatto che alcune squadre hanno 2 gare
- * disputate per via del turno di riposo. La riga tecnica RIPOSA è esclusa.
- * Non è una classifica in tempo reale.
+ * Classifica Serie B2 femminile · Girone I, dopo la 7ª giornata (29/11/2026).
+ * Verifica 4/12/2026: classifica FIPAV riportata dal portale OrsaCuti Volley.
+ * Non è una classifica in tempo reale. Ordine coerente con la graduatoria pubblicata
+ * (a parità di punti, prevalgono i criteri federali e non l'ordine alfabetico).
+ * Fonte: https://www.orsacapurso.it/pagina-resp.aspx?BoxOrigin=96188&PId=43258&PersonaId=252936
  */
-const STANDINGS_DATE = "3 novembre 2026";
-const STANDINGS_ROUND = "3ª giornata";
-const STANDINGS_SOURCE = "https://www.federvolley.it/serie-b2-femminile-classifica";
+const STANDINGS_DATE = "30 novembre 2026";
+const STANDINGS_ROUND = "7ª giornata";
+const STANDINGS_SOURCE = "https://www.orsacapurso.it/pagina-resp.aspx?BoxOrigin=96188&PId=43258&PersonaId=252936";
 const STANDINGS_TEAMS = [
-  { name: "SantoroCreativeHub Salerno", played: 3, won: 3, lost: 0, sf: 9, sa: 1, points: 9 },
-  { name: "G.F.C. Energy Soverato", played: 3, won: 3, lost: 0, sf: 9, sa: 1, points: 9 },
-  { name: "Orsacuti Volley Capurso", played: 3, won: 2, lost: 1, sf: 6, sa: 4, points: 6 },
-  { name: "Cuccvolley Napoli", played: 3, won: 2, lost: 1, sf: 8, sa: 6, points: 6 },
-  { name: "Leo Constructions Monteroni", played: 3, won: 2, lost: 1, sf: 7, sa: 6, points: 5 },
-  { name: "Pallavolo Rossano ASD", played: 3, won: 1, lost: 2, sf: 7, sa: 7, points: 5 },
-  { name: "Enzo FLV Cerignola", played: 2, won: 1, lost: 1, sf: 4, sa: 3, points: 3 },
-  { name: "Eurimpianti Oria", played: 2, won: 1, lost: 1, sf: 4, sa: 3, points: 3 },
-  { name: "AS Labruna Monopoli", played: 2, won: 1, lost: 1, sf: 3, sa: 3, points: 3 },
-  { name: "FacileRent Molinari Napoli", played: 3, won: 1, lost: 2, sf: 4, sa: 6, points: 3, molinari: true },
-  { name: "Academy Volley Gioia", played: 3, won: 1, lost: 2, sf: 4, sa: 8, points: 2 },
-  { name: "Lavinia Group Volley Trani", played: 3, won: 0, lost: 3, sf: 1, sa: 9, points: 0 },
-  { name: "Villa Sorriso Pall. S. Lucido", played: 3, won: 0, lost: 3, sf: 0, sa: 9, points: 0 },
+  { name: "SantoroCreativeHub Salerno", played: 7, won: 7, lost: 0, sf: 21, sa: 8, points: 18 },
+  { name: "Nexum Soverato", played: 7, won: 6, lost: 1, sf: 20, sa: 8, points: 18 },
+  { name: "Orsacuti Volley Capurso", played: 7, won: 6, lost: 1, sf: 18, sa: 7, points: 17 },
+  { name: "Enzo FLV Cerignola", played: 6, won: 4, lost: 2, sf: 13, sa: 7, points: 12 },
+  { name: "Eurimpianti Oria", played: 6, won: 3, lost: 3, sf: 13, sa: 10, points: 10 },
+  { name: "AS Labruna Monopoli", played: 6, won: 3, lost: 3, sf: 11, sa: 9, points: 9 },
+  { name: "Academy Volley Gioia", played: 6, won: 3, lost: 3, sf: 11, sa: 11, points: 8 },
+  { name: "Cuccvolley Meta di Sorrento", played: 7, won: 2, lost: 5, sf: 11, sa: 18, points: 7 },
+  { name: "FacileRent Molinari Napoli", played: 6, won: 2, lost: 4, sf: 9, sa: 14, points: 6, molinari: true },
+  { name: "Leo Constructions Monteroni", played: 6, won: 2, lost: 4, sf: 9, sa: 15, points: 6 },
+  { name: "Lavinia Group Volley Trani", played: 7, won: 2, lost: 5, sf: 8, sa: 16, points: 6 },
+  { name: "Pallavolo Rossano ASD", played: 6, won: 1, lost: 5, sf: 10, sa: 16, points: 6 },
+  { name: "Villa Sorriso Pall. S. Lucido", played: 7, won: 1, lost: 6, sf: 5, sa: 20, points: 3 },
 ] as const;
 
 const italianDate = new Intl.DateTimeFormat("it-IT", {
