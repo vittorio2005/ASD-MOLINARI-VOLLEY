@@ -1,6 +1,7 @@
 
 name: Deploy Molinari Volley to GitHub Pages
 
+# V32: card contrast su demo; mantiene main separato e invariato.
 # La demo si pubblica con un push mirato a questo workflow.
 # Gli altri commit su sviluppo-v31 rimangono in attesa di un deploy manuale.
 on:
