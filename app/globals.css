@@ -788,11 +788,16 @@ footer.footer { background: #f6f8fd; color: #182843; }
   .mv31-rosterPreview,
   .mv31news-card,
   .mvg-album,
-  .mvr24-staff-item,
-  .mv28-overviewCell,
-  .value
+  .mvr24-staff-item
 ):is(:hover, :focus-within) {
   border-color: var(--mv-card-outline-hover) !important;
+}
+/* Anche durante l'hover restano rosa/blu le strisce superiori. */
+.value:is(:hover, :focus-within),
+.mv28-overviewCell:is(:hover, :focus-within) {
+  border-right-color: var(--mv-card-outline-hover) !important;
+  border-bottom-color: var(--mv-card-outline-hover) !important;
+  border-left-color: var(--mv-card-outline-hover) !important;
 }
 .mvr24-related-card:is(:hover, :focus-visible) { border-color: #f45198 !important; }
 
