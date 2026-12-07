@@ -715,3 +715,96 @@ section.teams .team-primary { color: #102b58; }
 footer.footer { background: #f6f8fd; color: #182843; }
 /* Le immagini del footer non devono superare la larghezza del contenitore. */
 .footer-logo img { max-width: 190px; width: 100%; height: auto; }
+
+
+/* V32 | Card leggibili su tutte le sezioni: mantiene accenti, dimensioni e layout. */
+:root {
+  --mv-card-outline: #b7c9df;
+  --mv-card-outline-hover: #7297c1;
+  --mv-card-shadow: 0 6px 20px rgba(8, 32, 72, .065);
+}
+
+/* Card chiare: bordo percepibile anche su bianco e su grigio chiarissimo. */
+:is(
+  .mv-about-valueCard,
+  .mv-about-history,
+  .staff-person,
+  .sponsor-cards > article,
+  .sponsor-name,
+  .sponsor-more,
+  .mv31-rosterPreview,
+  .mv31news-card,
+  .mv31news-empty,
+  .mv31news-articleText,
+  .mvg-album,
+  .mvg-adminCard,
+  .mvg-miniAlbum,
+  .mvr24-pending,
+  .mvr24-staff-item,
+  .mvr24-related-card,
+  .mv28-rankingPanel,
+  .mv28-standingsMessage,
+  .mv28-matchList
+) {
+  border-color: var(--mv-card-outline) !important;
+}
+
+/* Ombra discreta: non modifica l'ombra blu caratteristica di News. */
+:is(
+  .mv-about-valueCard,
+  .staff-person,
+  .mv31-rosterPreview,
+  .mvr24-staff-item,
+  .mvr24-related-card,
+  .mv28-rankingPanel,
+  .mv28-standingsMessage,
+  .mv28-matchList
+) {
+  box-shadow: var(--mv-card-shadow);
+}
+
+/* Valori e riepiloghi hanno un bordo superiore colorato da preservare. */
+.value,
+.mv28-overviewCell {
+  border-right-color: var(--mv-card-outline) !important;
+  border-bottom-color: var(--mv-card-outline) !important;
+  border-left-color: var(--mv-card-outline) !important;
+}
+.value { box-shadow: var(--mv-card-shadow); }
+
+/* La card News della Home mantiene intatta la sua ombra blu sfalsata. */
+.news-preview { border: 1px solid var(--mv-card-outline); }
+
+/* Righe calendario: separatori ben visibili, senza bordi doppi intorno alla lista. */
+.mv28-matchCard { border-top-color: var(--mv-card-outline) !important; }
+
+/* Contrasto rinforzato su hover e navigazione da tastiera. */
+:is(
+  .mv-about-valueCard,
+  .staff-person,
+  .sponsor-cards > article,
+  .sponsor-name,
+  .sponsor-more,
+  .mv31-rosterPreview,
+  .mv31news-card,
+  .mvg-album,
+  .mvr24-staff-item,
+  .mv28-overviewCell,
+  .value
+):is(:hover, :focus-within) {
+  border-color: var(--mv-card-outline-hover) !important;
+}
+.mvr24-related-card:is(:hover, :focus-visible) { border-color: #f45198 !important; }
+
+/* Card su fondo blu: bordo chiaro, anziché un contorno scuro invisibile. */
+.mv21-card:not(.mv21-cardFeatured),
+.team:not(.team-primary) {
+  border-color: rgba(236, 244, 255, .62) !important;
+  box-shadow: 0 6px 20px rgba(0, 12, 48, .15);
+}
+.mv21-card:not(.mv21-cardFeatured):hover,
+.team:not(.team-primary):hover {
+  border-color: #ff91c7 !important;
+}
+.mv21-cardFeatured { border-color: #ff78b7 !important; }
+.mvg-empty { border-color: rgba(236, 244, 255, .62) !important; }
