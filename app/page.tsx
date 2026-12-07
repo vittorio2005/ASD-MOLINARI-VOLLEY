@@ -16,6 +16,8 @@ const staff = [
   { name: "Andrea Pietropaolo", role: "Allenatore Under 14" },
 ];
 
+const marqueeWords = ["PASSIONE", "DISCIPLINA", "SQUADRA", "FUTURO"] as const;
+
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <span aria-hidden="true">{diagonal ? "↗" : "→"}</span>;
 }
@@ -77,12 +79,18 @@ export default function Home() {
               <span className="hero-corner" aria-hidden="true">SPORT · IDENTITÀ · COMUNITÀ</span>
             </div>
           </div>
-          <div className="hero-marquee" aria-label="Passione, disciplina, squadra, futuro">
-            <div className="container marquee-inner">
-              <span>PASSIONE</span><b aria-hidden="true">✳</b>
-              <span>DISCIPLINA</span><b aria-hidden="true">✳</b>
-              <span>SQUADRA</span><b aria-hidden="true">✳</b>
-              <span>FUTURO</span>
+          <div className="hero-marquee" role="region" aria-label="I nostri valori: passione, disciplina, squadra, futuro">
+            <div className="marquee-track">
+              {[0, 1].map((copy) => (
+                <div className="marquee-row" key={copy} aria-hidden="true">
+                  {[...marqueeWords, ...marqueeWords].map((word, index) => (
+                    <span className="marquee-item" key={index}>
+                      <span>{word}</span>
+                      <b aria-hidden="true">✳</b>
+                    </span>
+                  ))}
+                </div>
+              ))}
             </div>
           </div>
         </section>
