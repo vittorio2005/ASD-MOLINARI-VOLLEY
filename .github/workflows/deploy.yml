@@ -1,10 +1,14 @@
 
 name: Deploy Molinari Volley to GitHub Pages
 
+# La demo si pubblica con un push mirato a questo workflow.
+# Gli altri commit su sviluppo-v31 rimangono in attesa di un deploy manuale.
 on:
   push:
     branches:
-      - main
+      - sviluppo-v31
+    paths:
+      - .github/workflows/deploy.yml
   workflow_dispatch:
 
 permissions:
