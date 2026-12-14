@@ -176,7 +176,11 @@ export default function Home() {
               </div>
               <div>
                 <span>CONTATTI</span>
-                <a href="https://wa.me/393792793341" target="_blank" rel="noopener noreferrer" aria-label="Scrivi su WhatsApp al numero +39 379 279 3341">+39 379 279 3341</a>
+                <a href="tel:+393792793341" aria-label="Chiama il numero +39 379 279 3341">+39 379 279 3341</a>
+                <a href="https://wa.me/393792793341" target="_blank" rel="noopener noreferrer" className="contact-whatsapp" aria-label="Apri la chat WhatsApp della Molinari Volley">
+                  <Image src="/ASD-MOLINARI-VOLLEY/images/whatsapp-contact-icon.webp" alt="" aria-hidden="true" width={32} height={32} />
+                  <span>Scrivici su WhatsApp</span>
+                </a>
                 <a href="mailto:Molinarivolley22@gmail.com">Molinarivolley22@gmail.com</a>
               </div>
               <div className="contact-socials">
