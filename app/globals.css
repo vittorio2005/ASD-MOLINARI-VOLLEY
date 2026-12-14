@@ -509,18 +509,38 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--pink); outline
 }
 .hero-meta-item { display: inline-flex; align-items: center; gap: 10px; }
 .hero-visual { height: 510px; min-width: 0; }
-/* Alone decorativo esterno rimosso: rimane soltanto il disco blu del logo. */
-.hero-visual::before { content: none; }
+/* Contrasto del logo: disco più luminoso al centro e bordo nitido sul blu della Hero. */
+.hero-visual::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: min(455px, 95%);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(4,17,43,.32) 0%, rgba(4,17,43,.14) 47%, transparent 76%);
+  filter: blur(15px);
+  pointer-events: none;
+}
 .hero-disc {
   width: min(365px, 77%);
   padding: 10px;
-  box-shadow: 0 32px 80px rgba(4,18,49,.50);
+  border: 1px solid rgba(236,245,255,.25);
+  background: radial-gradient(circle at 42% 30%, #4e7fc9 0%, #20529b 49%, #0c2a5c 100%);
+  box-shadow:
+    0 36px 86px rgba(2,11,32,.59),
+    0 0 0 7px rgba(5,20,47,.09),
+    inset 0 1px 0 rgba(255,255,255,.12),
+    inset 0 -18px 34px rgba(1,12,39,.2);
 }
 .hero-symbol {
   width: 79%;
   max-width: 100%;
   height: auto;
   object-fit: contain;
+  filter: drop-shadow(0 5px 12px rgba(3,14,39,.32));
 }
 .hero-outline { pointer-events: none; }
 .outline-small { border-color: rgba(255,120,183,.64); }
