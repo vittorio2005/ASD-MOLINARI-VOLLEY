@@ -24,6 +24,7 @@ const newsCSS = String.raw`
 .mv-news-cover img { width:100%; height:100%; position:absolute; inset:0; object-fit:cover; }
 .mv-news-cover strong { font:900 57px/1 "Barlow Condensed",Impact,sans-serif; letter-spacing:.1em; }
 .mv-news-cover::after { content:""; position:absolute; left:0; bottom:0; width:38%; height:5px; background:#ff78b7; }
+.mv-news-coverError { position:absolute; bottom:16px; left:14px; right:14px; z-index:1; text-align:center; font-size:11px; font-weight:800; line-height:1.55; color:#fff; background:#0c275fdd; border:1px solid #ffffff55; padding:9px; border-radius:6px; }
 .mv-news-body { padding:23px; display:flex; flex-direction:column; gap:11px; flex:1; }
 .mv-news-meta { display:flex; flex-wrap:wrap; gap:8px 13px; align-items:center; color:#2c5eab; font-size:10px; font-weight:900; letter-spacing:.11em; }
 .mv-news-meta time { color:#7789a2; }
@@ -63,17 +64,26 @@ const newsCSS = String.raw`
 
 function NewsCover({ path, title, large = false }: { path: string; title: string; large?: boolean }) {
   const [src, setSrc] = useState("");
+  const [coverError, setCoverError] = useState(false);
   useEffect(() => {
     let active = true;
     setSrc("");
+    setCoverError(false);
     if (!path) return;
-    signedNewsFile(path).then(url => { if (active) setSrc(url); }).catch(() => { if (active) setSrc(""); });
+    signedNewsFile(path)
+      .then(url => { if (active) setSrc(url); })
+      .catch(() => { if (active) setCoverError(true); });
     return () => { active = false; };
   }, [path]);
   return (
     <div className={"mv-news-cover" + (large ? " mv-news-coverLarge" : "")}>
       <strong aria-hidden="true">MOLINARI</strong>
-      {src ? <img src={src} alt={title} loading={large ? "eager" : "lazy"} onError={event => { event.currentTarget.style.display = "none"; }} /> : null}
+      {src && !coverError
+        ? <img src={src} alt={title} loading={large ? "eager" : "lazy"} onError={() => setCoverError(true)} />
+        : null}
+      {coverError
+        ? <span className="mv-news-coverError" role="status">Copertina non disponibile. Riprova ad aprire il comunicato.</span>
+        : null}
     </div>
   );
 }

@@ -9,8 +9,8 @@ import {
 } from "../lib/gallery";
 import { officialRelease } from "../data/news";
 import {
-  deleteNewsPost, listNewsPosts, removeNewsFile, saveNewsPost,
-  setNewsAssets, signedNewsFile, uploadNewsFile, type NewsInput, type NewsRecord,
+  deleteNewsPost, downloadNewsDraftCover, listNewsPosts, removeNewsFile, saveNewsPost,
+  setNewsAssets, uploadNewsFile, type NewsInput, type NewsRecord,
 } from "../lib/news";
 import { galleryBasePath } from "../lib/gallery";
 
@@ -89,6 +89,8 @@ export default function NewsAdmin() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState("");
   const [existingCover, setExistingCover] = useState("");
+  const [existingCoverLoading, setExistingCoverLoading] = useState(false);
+  const [existingCoverError, setExistingCoverError] = useState("");
   const [coverDetails, setCoverDetails] = useState("");
   const [coverCropped, setCoverCropped] = useState(false);
   const [cropAccepted, setCropAccepted] = useState(false);
@@ -108,6 +110,40 @@ export default function NewsAdmin() {
     setCoverPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [imageFile]);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl = "";
+    setExistingCover("");
+    setExistingCoverError("");
+    setExistingCoverLoading(false);
+
+    if (!selectedId || !session) return;
+    const post = posts.find(item => item.id === selectedId);
+    if (!post?.image_path) return;
+    const path = post.image_path;
+
+    if (path.startsWith("/") || /^https?:\/\//i.test(path)) {
+      setExistingCover(path);
+      return;
+    }
+
+    setExistingCoverLoading(true);
+    downloadNewsDraftCover(path, session)
+      .then(blob => {
+        if (!active) return;
+        objectUrl = URL.createObjectURL(blob);
+        setExistingCover(objectUrl);
+      })
+      .catch(error => {
+        if (active) setExistingCoverError(error instanceof Error ? error.message : "Impossibile recuperare la copertina.");
+      })
+      .finally(() => { if (active) setExistingCoverLoading(false); });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [selectedId, posts, session]);
 
   async function chooseCover(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -217,8 +253,9 @@ export default function NewsAdmin() {
     setImageFile(null); setPdfFile(null); setCoverDetails(""); setPdfDetails("");
     setCoverError(""); setCoverFilename("");
     setCoverCropped(false); setCropAccepted(false); setExistingCover("");
-    if (post.image_path) signedNewsFile(post.image_path, session?.access_token)
-      .then(setExistingCover).catch(() => setExistingCover(""));
+    setExistingCoverError(""); setExistingCoverLoading(false);
+    // La foto privata viene ricaricata dal useEffect con JWT MFA e URL locale.
+    // Non basta passare il percorso Storage direttamente a un tag <img>.
     setRightsConfirmed(false);
     setMessage("Modifica il comunicato e salva. Gli eventuali nuovi allegati sostituiranno i precedenti.");
     document.getElementById("mv-editor-form")?.scrollIntoView({ behavior: "smooth" });
@@ -226,6 +263,7 @@ export default function NewsAdmin() {
   function reset() {
     setSelectedId(""); setDraft(blank); setImageFile(null); setPdfFile(null);
     setCoverDetails(""); setPdfDetails(""); setExistingCover("");
+    setExistingCoverError(""); setExistingCoverLoading(false);
     setCoverError(""); setCoverFilename("");
     setFormNotice(""); setFormNoticeKind("info");
     setCoverCropped(false); setCropAccepted(false); setCoverBusy(false);
@@ -242,7 +280,8 @@ export default function NewsAdmin() {
     });
     setImageFile(null); setPdfFile(null); setCoverDetails(""); setPdfDetails("");
     setCoverError(""); setCoverFilename("");
-    setExistingCover(""); setCoverCropped(false); setCropAccepted(false);
+    setExistingCover(""); setExistingCoverError(""); setExistingCoverLoading(false);
+    setCoverCropped(false); setCropAccepted(false);
     setRightsConfirmed(false);
     setMessage("Testo del comunicato del 4 dicembre precaricato. Aggiungi la fotografia e autorizza la pubblicazione prima di salvarlo.");
   }
@@ -427,10 +466,11 @@ export default function NewsAdmin() {
                   )}
                 </div>
                 <div className="mv-editor-mediaPreview mv-editor-wide" aria-live="polite">
-                  {coverBusy ? <p>Ottimizzazione della copertina…</p> : coverPreview || existingCover ? (
+                  {coverBusy ? <p>Ottimizzazione della copertina…</p> : existingCoverLoading && !coverPreview ? <p role="status">Recupero della copertina salvata da Supabase…</p> : coverPreview || existingCover ? (
                     <img src={coverPreview || existingCover} alt="Anteprima della copertina 16:9 che apparirà sul sito" />
                   ) : <p>La copertina comparirà qui in formato 16:9. La fotografia è facoltativa.</p>}
-                  {coverDetails ? <p>{coverDetails}</p> : selectedId && existingCover ? <p>Copertina già pubblicata: scegli un file solo se desideri sostituirla.</p> : null}
+                  {existingCoverError && !coverPreview ? <p role="alert" style={{ color: "#962846", fontWeight: 700 }}>Non riesco a recuperare la copertina salvata: {existingCoverError}. La fotografia resta nel database, puoi riprovare riaprendo la bozza.</p> : null}
+                  {coverDetails ? <p>{coverDetails}</p> : selectedId && existingCover ? <p>Copertina già salvata nella bozza: scegli un file solo se desideri sostituirla.</p> : null}
                   {coverCropped ? (
                     <div className="mv-editor-cropNotice">
                       La fotografia originale non era in formato 16:9. Il sistema ha ritagliato il centro.

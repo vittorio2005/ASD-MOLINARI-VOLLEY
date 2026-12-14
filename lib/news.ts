@@ -122,7 +122,38 @@ export async function signedNewsFile(path: string, token?: string): Promise<stri
   );
   const url = signed.signedURL || signed.signedUrl;
   if (!url) throw new Error("Impossibile creare il collegamento al documento.");
-  return url.startsWith("http") ? url : base + (url.startsWith("/") ? url : "/" + url);
+  if (/^https?:\/\//i.test(url)) return url;
+  // Supabase restituisce generalmente "/object/sign/...".
+  // Senza "/storage/v1" il browser riceve un 404 e la copertina scompare.
+  if (url.startsWith("/object/")) return base + "/storage/v1" + url;
+  if (url.startsWith("/storage/v1/object/")) return base + url;
+  if (url.startsWith("object/")) return base + "/storage/v1/" + url;
+  if (url.startsWith("storage/v1/object/")) return base + "/" + url;
+  throw new Error("Supabase ha restituito un collegamento firmato non valido.");
+}
+
+/**
+ * Scarica la copertina di una bozza usando SOLO la sessione redazionale MFA.
+ * Il blob e' mostrato tramite un URL temporaneo locale (object URL), revocato
+ * dall'interfaccia quando si cambia bozza o si chiude l'editor.
+ */
+export async function downloadNewsDraftCover(path: string, session: GallerySession): Promise<Blob> {
+  const token = requireEditor(session);
+  if (!path || path.startsWith("/") || /^https?:\/\//i.test(path)) {
+    throw new Error("Percorso della copertina privata non valido.");
+  }
+  if (!newsConfigured) throw new Error("Supabase non è ancora configurato.");
+  const url = base + "/storage/v1/object/authenticated/" + bucket + "/" + storagePath(path);
+  const response = await fetch(url, {
+    headers: { apikey: anon, Authorization: "Bearer " + token },
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    throw new Error("Accesso alla copertina negato (HTTP " + response.status + "). Effettua di nuovo l'accesso con MFA.");
+  }
+  const blob = await response.blob();
+  if (!blob.type.startsWith("image/")) throw new Error("Il file salvato non risulta un'immagine valida.");
+  return blob;
 }
 
 export async function removeNewsFile(path: string, session: GallerySession): Promise<void> {
