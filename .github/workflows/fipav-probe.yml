@@ -1,0 +1,73 @@
+name: Diagnose public FIPAV standings source
+
+on:
+  push:
+    paths:
+      - ".github/workflows/fipav-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install browser driver
+        run: npm install --prefix /tmp/fipav-probe --no-save --ignore-scripts playwright-core@1.53.0
+      - name: Inspect public page without authentication
+        env:
+          NODE_PATH: /tmp/fipav-probe/node_modules
+        run: |
+          node <<'NODE'
+          const { chromium } = require('/tmp/fipav-probe/node_modules/playwright-core');
+          (async () => {
+            const base = 'https://www.federvolley.it/campionati/serie-a-b';
+            for (const suffix of ['/robots.txt', '/campionati/serie-a-b']) {
+              const u = suffix === '/robots.txt' ? 'https://www.federvolley.it/robots.txt' : base;
+              try { const r = await fetch(u, { signal: AbortSignal.timeout(16000) });
+                const raw = await r.text();
+                console.log('HTTP', suffix, r.status, 'length', raw.length);
+                if (suffix === '/robots.txt') console.log('ROBOTS', raw.slice(0, 8000));
+                else console.log('SCRIPTS', [...raw.matchAll(/<script[^>]+src=["']([^"']+)/g)].slice(-30).map(m => m[1]));
+              } catch(e) { console.log('FETCH ERROR',suffix,e.message); }
+            }
+            const bins = ['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium'];
+            const fs = require('fs');
+            const executablePath = bins.find(p=>fs.existsSync(p));
+            console.log('BROWSER',executablePath||'missing');
+            if(!executablePath) return;
+            const browser = await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
+            const page = await browser.newPage({locale:'it-IT',viewport:{width:1440,height:950}});
+            const seen=[];
+            page.on('response', r=>{ const u=r.url(); if(!u.startsWith('http'))return;
+              const type = (r.headers()['content-type']||'').split(';')[0];
+              if((/json|excel|spreadsheet|javascript|html/.test(type)||/classific|campion|result|league|stand|api|xlsx|excel/i.test(u))&&seen.length<130)
+                seen.push({status:r.status(),type,url:u.slice(0,300)});
+            });
+            page.on('console',m=>{ if(m.type()==='error')console.log('PAGE ERROR',m.text().slice(0,280)); });
+            try {await page.goto(base+'#classifica/2026/B2/F/I',{waitUntil:'domcontentloaded',timeout:45000});}
+            catch(e){console.log('GOTO ERROR',e.message)}
+            await page.waitForTimeout(12000);
+            console.log('PAGE URL',page.url());
+            console.log('FRAMES', page.frames().map(f=>f.url()));
+            console.log('REQUESTS',JSON.stringify(seen,null,2));
+            const snapshot=await page.evaluate(()=>({
+              title:document.title,
+              text:document.body.innerText.slice(-13500),
+              tableCount:document.querySelectorAll('table').length,
+              tables:[...document.querySelectorAll('table')].slice(0,3).map(e=>e.outerHTML.slice(0,3500)),
+              iframeCount:document.querySelectorAll('iframe').length,
+              iframes:[...document.querySelectorAll('iframe')].map(e=>({src:e.src,html:e.outerHTML.slice(0,450)})),
+              links:[...document.querySelectorAll('a')].filter(e=>/xlsx|excel|scarica|esport|download|classific/i.test(e.innerText+' '+e.href)).slice(0,28).map(e=>({text:e.innerText.slice(0,65),url:e.href})),
+              buttons:[...document.querySelectorAll('button')].map(e=>e.innerText.trim()).filter(x=>/classific|excel|scaric|download/i.test(x)).slice(0,20)
+            }));
+            console.log('SNAPSHOT',JSON.stringify(snapshot,null,2));
+            await browser.close();
+          })().catch(e=>{ console.error('FATAL',e.stack);process.exitCode=1;});
+          NODE
