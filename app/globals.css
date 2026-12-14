@@ -250,6 +250,16 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--pink); outline
 .contact-info strong, .contact-info a { font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
 .contact-info a:hover { color: var(--pink); }
 .contact-info p { margin: 0; color: #d5e1f6; font-size: 12px; line-height: 1.8; }
+/* Social solo nella colonna destra: pulsanti leggibili e impilati sotto "Seguici su". */
+.contact-info .contact-socials { gap: 14px; }
+.contact-info .contact-social-buttons { display: flex; flex-direction: column; align-items: stretch; gap: 11px; width: min(100%, 255px); }
+.contact-info .contact-social-buttons .button { width: 100%; min-height: 50px; font-size: 12px; font-weight: 800; overflow-wrap: normal; }
+.contact-info .contact-social-buttons .button > span { font-size: 18px; color: inherit; letter-spacing: 0; }
+.contact-info .contact-social-buttons .button-pink { color: #091d49; }
+.contact-info .contact-social-buttons .button-pink:hover { color: #091d49; }
+.contact-info .contact-social-buttons .button-glass { color: #fff; }
+.contact-info .contact-social-buttons .button-glass:hover { color: #fff; }
+.contact-info .contact-social-buttons .button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .footer { background: #f6f8fd; color: var(--ink); padding: 24px 0; }
 .footer-layout { display: flex; align-items: center; justify-content: space-between; gap: 22px; }
 .footer-logo { display: flex; flex-direction: column; gap: 5px; }

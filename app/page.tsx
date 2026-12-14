@@ -169,13 +169,31 @@ export default function Home() {
 
         <section className="contact section" style={{ backgroundColor: "#0c285d", color: "#ffffff" }} id="contatti" aria-labelledby="contact-title">
           <div className="container contact-layout">
-            <div><p className="section-index light-index">08 / IL PROSSIMO PASSO</p><h2 id="contact-title" className="section-title light-title">IL PROSSIMO<br />PUNTO È <span>TUO.</span></h2><p>Vuoi seguire le nostre partite e restare aggiornato sulla società? Seguici sui canali ufficiali. Per informazioni, trovi WhatsApp ed email qui accanto.</p><div className="contact-buttons"><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer" className="button button-pink" aria-label="Visita il canale YouTube ufficiale">Canale YouTube <Arrow diagonal /></a><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="button button-glass" aria-label="Visita il profilo Instagram ufficiale">Profilo Instagram <Arrow diagonal /></a></div></div>
-            <aside className="contact-info"><div><span>DOVE SIAMO</span><strong>Ponticelli, Napoli</strong><p>PalaVesuvio<br />Via Argine Nord 927 · Ponticelli, Napoli</p></div><div><span>CONTATTI</span><a href="https://wa.me/393792793341" target="_blank" rel="noopener noreferrer" aria-label="Scrivi su WhatsApp al numero +39 379 279 3341">+39 379 279 3341</a><a href="mailto:Molinarivolley22@gmail.com">Molinarivolley22@gmail.com</a></div></aside>
+            <div><p className="section-index light-index">08 / IL PROSSIMO PASSO</p><h2 id="contact-title" className="section-title light-title">IL PROSSIMO<br />PUNTO È <span>TUO.</span></h2><p>Vuoi conoscere il nostro settore giovanile, le attività o le ultime novità? Qui accanto trovi tutti i recapiti per contattarci e seguirci.</p></div>
+            <aside className="contact-info">
+              <div>
+                <span>DOVE SIAMO</span>
+                <strong>Ponticelli, Napoli</strong>
+                <p>PalaVesuvio<br />Via Argine Nord 927 · Ponticelli, Napoli</p>
+              </div>
+              <div>
+                <span>CONTATTI</span>
+                <a href="https://wa.me/393792793341" target="_blank" rel="noopener noreferrer" aria-label="Scrivi su WhatsApp al numero +39 379 279 3341">+39 379 279 3341</a>
+                <a href="mailto:Molinarivolley22@gmail.com">Molinarivolley22@gmail.com</a>
+              </div>
+              <div className="contact-socials">
+                <span>SEGUICI SU</span>
+                <div className="contact-social-buttons">
+                  <a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer" className="button button-pink" aria-label="Visita il canale YouTube ufficiale">Canale YouTube <Arrow diagonal /></a>
+                  <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="button button-glass" aria-label="Visita il profilo Instagram ufficiale">Profilo Instagram <Arrow diagonal /></a>
+                </div>
+              </div>
+            </aside>
           </div>
         </section>
       </main>
 
-      <footer className="footer" style={{ backgroundColor: "#f6f8fd", color: "#182843" }}><div className="container footer-layout"><div className="footer-logo"><Image src="/ASD-MOLINARI-VOLLEY/images/LOGO_2.PNG" alt="Facilerent Molinari Napoli" width={2048} height={617} /><span>Ponticelli · Napoli</span></div><p><strong>{SLOGAN}</strong> {SLOGAN_SECONDARY.charAt(0) + SLOGAN_SECONDARY.slice(1).toLowerCase()}.</p><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer">YouTube ↗</a><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram ↗</a><a href="#inizio">Torna all'inizio ↑</a></div></footer>
+      <footer className="footer" style={{ backgroundColor: "#f6f8fd", color: "#182843" }}><div className="container footer-layout"><div className="footer-logo"><Image src="/ASD-MOLINARI-VOLLEY/images/LOGO_2.PNG" alt="Facilerent Molinari Napoli" width={2048} height={617} /><span>Ponticelli · Napoli</span></div><p><strong>{SLOGAN}</strong> {SLOGAN_SECONDARY.charAt(0) + SLOGAN_SECONDARY.slice(1).toLowerCase()}.</p><a href="#inizio">Torna all'inizio ↑</a></div></footer>
     </>
   );
 }
