@@ -1,0 +1,51 @@
+name: Sync classifica ufficiale FIPAV B2
+
+on:
+  schedule:
+    - cron: "17 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: molinari-fipav-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install browser driver
+        run: npm install --prefix /tmp/fipav-sync --ignore-scripts --no-save playwright-core@1.53.0
+      - name: Validate existing standings and parser
+        run: node scripts/fipav-sync.mjs --selftest
+      - name: Read and validate official standings
+        run: node scripts/fipav-sync.mjs
+      - name: Publish only verified changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- data/standings-b2-2026.json; then
+            echo "Classifica invariata: nessun deploy necessario"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/standings-b2-2026.json
+          git commit -m "data: sync classifica B2 F Girone I from FIPAV"
+          git push origin HEAD:main
+          # Commits del GITHUB_TOKEN non attivano i normali workflow on: push.
+          # workflow_dispatch pubblica esplicitamente il nuovo static export.
+          gh workflow run deploy.yml --ref main

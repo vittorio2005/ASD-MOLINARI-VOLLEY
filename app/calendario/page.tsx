@@ -7,6 +7,7 @@ import {
   byeRounds, categories, CLUB_NAME, MATCHES_LAST_CHECK, matches, standingsLinks,
   type CategoryId, type VolleyMatch,
 } from "../../data/matches";
+import standingsSnapshot from "../../data/standings-b2-2026.json";
 
 /**
  * V30 — selettore squadra nella Hero, filtri sincronizzati, classifica Serie B2: CSS incluso nel file, nessuna dipendenza
@@ -341,31 +342,14 @@ const CATEGORY_SHORT: Record<CategoryId, string> = {
 };
 
 
-/**
- * Classifica Serie B2 femminile · Girone I, dopo la 7ª giornata (29/11/2026).
- * Verifica 4/12/2026: classifica FIPAV riportata dal portale OrsaCuti Volley.
- * Non è una classifica in tempo reale. Ordine coerente con la graduatoria pubblicata
- * (a parità di punti, prevalgono i criteri federali e non l'ordine alfabetico).
- * Fonte: https://www.orsacapurso.it/pagina-resp.aspx?BoxOrigin=96188&PId=43258&PersonaId=252936
- */
-const STANDINGS_DATE = "30 novembre 2026";
-const STANDINGS_ROUND = "7ª giornata";
-const STANDINGS_SOURCE = "https://www.orsacapurso.it/pagina-resp.aspx?BoxOrigin=96188&PId=43258&PersonaId=252936";
-const STANDINGS_TEAMS = [
-  { name: "SantoroCreativeHub Salerno", played: 7, won: 7, lost: 0, sf: 21, sa: 8, points: 18 },
-  { name: "Nexum Soverato", played: 7, won: 6, lost: 1, sf: 20, sa: 8, points: 18 },
-  { name: "Orsacuti Volley Capurso", played: 7, won: 6, lost: 1, sf: 18, sa: 7, points: 17 },
-  { name: "Enzo FLV Cerignola", played: 6, won: 4, lost: 2, sf: 13, sa: 7, points: 12 },
-  { name: "Eurimpianti Oria", played: 6, won: 3, lost: 3, sf: 13, sa: 10, points: 10 },
-  { name: "AS Labruna Monopoli", played: 6, won: 3, lost: 3, sf: 11, sa: 9, points: 9 },
-  { name: "Academy Volley Gioia", played: 6, won: 3, lost: 3, sf: 11, sa: 11, points: 8 },
-  { name: "Cuccvolley Meta di Sorrento", played: 7, won: 2, lost: 5, sf: 11, sa: 18, points: 7 },
-  { name: "FacileRent Molinari Napoli", played: 6, won: 2, lost: 4, sf: 9, sa: 14, points: 6, molinari: true },
-  { name: "Leo Constructions Monteroni", played: 6, won: 2, lost: 4, sf: 9, sa: 15, points: 6 },
-  { name: "Lavinia Group Volley Trani", played: 7, won: 2, lost: 5, sf: 8, sa: 16, points: 6 },
-  { name: "Pallavolo Rossano ASD", played: 6, won: 1, lost: 5, sf: 10, sa: 16, points: 6 },
-  { name: "Villa Sorriso Pall. S. Lucido", played: 7, won: 1, lost: 6, sf: 5, sa: 20, points: 3 },
-] as const;
+/** La classifica viene generata dal feed validato, con una fotografia Excel FIPAV iniziale. */
+const STANDINGS_ROUND = standingsSnapshot.round;
+const STANDINGS_SOURCE = standingsSnapshot.sourceUrl;
+const STANDINGS_TEAMS = standingsSnapshot.teams;
+const STANDINGS_AUTOMATIC = standingsSnapshot.sourceType === "automatic";
+const STANDINGS_LABEL = STANDINGS_AUTOMATIC
+  ? "Fonte FIPAV verificata automaticamente il " + standingsSnapshot.lastVerified
+  : "Fotografia Excel FIPAV del " + standingsSnapshot.lastVerified + " · non in tempo reale";
 
 const italianDate = new Intl.DateTimeFormat("it-IT", {
   timeZone: "Europe/Rome",
@@ -497,7 +481,7 @@ function MatchesSection({ mode = "full", category, setCategory, tab, setTab }: P
               <div>
                 <span className="mv28-miniEyebrow">SERIE B2 FEMMINILE · GIRONE I</span>
                 <h2>LA CLASSIFICA<span></span></h2>
-                <p>Stagione 2026/27 · situazione dopo la {STANDINGS_ROUND}, secondo il file FIPAV ricevuto il <strong>{STANDINGS_DATE}</strong>.</p>
+                <p>Stagione {standingsSnapshot.season} · {STANDINGS_ROUND} · <strong>{STANDINGS_LABEL}</strong>.</p>
               </div>
               <a className="mv28-rankingSource" href={STANDINGS_SOURCE} target="_blank" rel="noopener noreferrer">Vedi fonte ↗</a>
             </div>
@@ -516,9 +500,9 @@ function MatchesSection({ mode = "full", category, setCategory, tab, setTab }: P
                   </tr>
                 </thead>
                 <tbody>
-                  {STANDINGS_TEAMS.map((entry, index) => (
-                    <tr key={entry.name} className={"molinari" in entry && entry.molinari ? "mv28-ourTeam" : ""}>
-                      <td className="mv28-position">{String(index + 1).padStart(2,"0")}</td>
+                  {STANDINGS_TEAMS.map((entry) => (
+                    <tr key={entry.name} className={entry.molinari ? "mv28-ourTeam" : ""}>
+                      <td className="mv28-position">{String(entry.position).padStart(2,"0")}</td>
                       <th scope="row" className="mv28-rankingTeam">
                         {entry.name}
                       </th>
@@ -535,7 +519,7 @@ function MatchesSection({ mode = "full", category, setCategory, tab, setTab }: P
             </div>
             <div className="mv28-rankingFoot">
               <span><strong>G</strong> gare · <strong>V</strong> vittorie · <strong>S</strong> sconfitte · <strong>SV/SP</strong> set vinti/persi · <strong>PT</strong> punti</span>
-              <span>Posizioni riprodotte dalla fonte; le squadre a pari punti possono avere criteri di ordinamento diversi.</span>
+              <span>Posizioni FIPAV nell'ordine ufficiale; aggiornamento automatico solo dopo la verifica della fonte.</span>
             </div>
           </div>
         ) : (

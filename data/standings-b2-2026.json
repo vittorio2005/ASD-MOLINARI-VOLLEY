@@ -1,0 +1,155 @@
+{
+  "season": "2026/27",
+  "competition": "Serie B2 femminile · Girone I",
+  "sourceUrl": "https://www.federvolley.it/campionati/serie-a-b#classifica/2026/B2/F/I",
+  "sourceType": "excel",
+  "sourceLabel": "Excel FIPAV fornito il 14 dicembre 2026",
+  "round": "9ª giornata",
+  "lastVerified": "2026-12-14",
+  "syncedAt": null,
+  "teams": [
+    {
+      "position": 1,
+      "name": "SANTOROCREATIVEHUB SALERNO SA",
+      "points": 24,
+      "played": 9,
+      "won": 9,
+      "lost": 0,
+      "sf": 27,
+      "sa": 9,
+      "molinari": false
+    },
+    {
+      "position": 2,
+      "name": "ORSACUTI VOLLEY CAPURSO BA",
+      "points": 21,
+      "played": 9,
+      "won": 7,
+      "lost": 2,
+      "sf": 23,
+      "sa": 10,
+      "molinari": false
+    },
+    {
+      "position": 3,
+      "name": "G.F.C. ENERGY SOVERATO CZ",
+      "points": 21,
+      "played": 9,
+      "won": 7,
+      "lost": 2,
+      "sf": 23,
+      "sa": 11,
+      "molinari": false
+    },
+    {
+      "position": 4,
+      "name": "ENZO FLV CERIGNOLA FG",
+      "points": 18,
+      "played": 8,
+      "won": 6,
+      "lost": 2,
+      "sf": 19,
+      "sa": 7,
+      "molinari": false
+    },
+    {
+      "position": 5,
+      "name": "EURIMPIANTI ORIA BR",
+      "points": 16,
+      "played": 8,
+      "won": 5,
+      "lost": 3,
+      "sf": 19,
+      "sa": 10,
+      "molinari": false
+    },
+    {
+      "position": 6,
+      "name": "AS LABRUNA MONOPOLI BA",
+      "points": 15,
+      "played": 8,
+      "won": 5,
+      "lost": 3,
+      "sf": 17,
+      "sa": 9,
+      "molinari": false
+    },
+    {
+      "position": 7,
+      "name": "ACADEMY VOLLEY GIOIA BA",
+      "points": 8,
+      "played": 8,
+      "won": 3,
+      "lost": 5,
+      "sf": 12,
+      "sa": 17,
+      "molinari": false
+    },
+    {
+      "position": 8,
+      "name": "LAVINIA GROUP VOLLEY TRANI",
+      "points": 8,
+      "played": 8,
+      "won": 3,
+      "lost": 5,
+      "sf": 11,
+      "sa": 18,
+      "molinari": false
+    },
+    {
+      "position": 9,
+      "name": "PALLAVOLO ROSSANO A.S.D. CS",
+      "points": 8,
+      "played": 8,
+      "won": 2,
+      "lost": 6,
+      "sf": 13,
+      "sa": 21,
+      "molinari": false
+    },
+    {
+      "position": 10,
+      "name": "CUCCVOLLEY NA",
+      "points": 7,
+      "played": 8,
+      "won": 2,
+      "lost": 6,
+      "sf": 11,
+      "sa": 21,
+      "molinari": false
+    },
+    {
+      "position": 11,
+      "name": "FACILERENT MOLINARI NAPOLI NA.",
+      "points": 6,
+      "played": 8,
+      "won": 2,
+      "lost": 6,
+      "sf": 9,
+      "sa": 20,
+      "molinari": true
+    },
+    {
+      "position": 12,
+      "name": "LEO CONSTRUCTIONS MONTERONI LE",
+      "points": 6,
+      "played": 8,
+      "won": 2,
+      "lost": 6,
+      "sf": 9,
+      "sa": 21,
+      "molinari": false
+    },
+    {
+      "position": 13,
+      "name": "VILLA SORRISO PALL.S.LUCIDO CS",
+      "points": 4,
+      "played": 9,
+      "won": 1,
+      "lost": 8,
+      "sf": 7,
+      "sa": 26,
+      "molinari": false
+    }
+  ]
+}
