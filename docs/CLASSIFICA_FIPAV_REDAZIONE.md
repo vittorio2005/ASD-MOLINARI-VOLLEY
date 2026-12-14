@@ -7,14 +7,16 @@ Usare le credenziali autorizzate per News e Photogallery (tabella Supabase `gall
 
 ## Aggiornamento periodico
 1. Visitare la [pagina ufficiale FIPAV](https://www.federvolley.it/campionati/serie-a-b#classifica/2026/B2/F/I) e scaricare l'Excel aggiornato del girone I, Serie B2 femminile 2026/27.
-2. Nell'area riservata scegliere il file `.xlsx`. Il browser legge soltanto il foglio `Classifica`: non sono necessari plugin o programmi esterni.
-3. Controllare l'anteprima delle **13 squadre** e i dati evidenziati della Molinari.
-4. Spuntare la conferma di provenienza del file e cliccare **Pubblica classifica**.
-5. La nuova classifica è disponibile alla successiva apertura/ricarica della pagina Calendario; chi è già sulla pagina riceve i dati entro 5 minuti.
+2. Nell'area riservata scegliere il file `.xlsx`. Il browser legge **entrambi** i fogli `Classifica` e `Calendario`: non sono necessari plugin o programmi esterni.
+3. Controllare l'anteprima delle **13 squadre** e il numero di partite già disputate nel calendario Molinari.
+4. Spuntare la conferma di provenienza del file e cliccare **Pubblica classifica e risultati**.
+5. La nuova classifica **e i risultati/calendario** sono disponibili alla successiva apertura/ricarica della pagina Calendario; chi è già sulla pagina riceve i dati entro 5 minuti.
 
 ## Controlli
 - Deve corrispondere a: Serie B2, femminile, girone I, 2026/27.
 - Sono richieste intestazioni FIPAV e 13 squadre effettive; la riga RIPOSA viene esclusa.
+- Il foglio Calendario deve riportare le 24 gare Molinari, escludendo i due turni di riposo.
+- I risultati devono essere coerenti con il numero di set e le date; una gara giocata passa automaticamente dalla sezione Prossime gare a Risultati.
 - Posizioni, punti, gare, vittorie/sconfitte e set devono essere coerenti e non negativi.
 - Non è possibile sostituire la classifica con un file di giornate precedenti.
 - File non conformi, duplicati o caricamenti non autorizzati vengono respinti.

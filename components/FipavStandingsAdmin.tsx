@@ -8,10 +8,10 @@ import {
   loginGallery, rememberGallerySession, verifyGalleryMfa,
   type GallerySession, type GalleryMfaEnrollment, type GalleryMfaFactor
 } from "../lib/gallery";
-import { readFipavExcel } from "../lib/fipavExcel";
+import { readFipavPackage } from "../lib/fipavExcel";
 import {
-  fetchLatestFipavStanding, fingerprintFipavTeams, publishFipavStanding,
-  type FipavStanding, type FipavTeam
+  fetchLatestFipavStanding, fingerprintFipavTeams, fingerprintFipavMatches, publishFipavStanding,
+  type FipavMatch, type FipavStanding, type FipavTeam
 } from "../lib/fipavStandings";
 
 const css = String.raw`
@@ -82,6 +82,7 @@ export default function FipavStandingsAdmin() {
   const [password, setPassword] = useState("");
   const [current, setCurrent] = useState<FipavStanding | null>(null);
   const [preview, setPreview] = useState<FipavTeam[] | null>(null);
+  const [previewMatches, setPreviewMatches] = useState<FipavMatch[] | null>(null);
   const [selectedFile, setSelectedFile] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -147,15 +148,15 @@ export default function FipavStandingsAdmin() {
 
   async function selectFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    setPreview(null);setSelectedFile("");setConfirmed(false);setError("");setNotice("");
+    setPreview(null);setPreviewMatches(null);setSelectedFile("");setConfirmed(false);setError("");setNotice("");
     if (!file) return;
     setBusy(true);
     try {
-      const teams = await readFipavExcel(file);
+      const { teams, matches } = await readFipavPackage(file);
       if (current && Math.max(...teams.map(t => t.played)) < Math.max(...current.teams.map(t => t.played))) {
         throw new Error("Hai selezionato un Excel più vecchio della classifica già pubblicata.");
       }
-      setPreview(teams);setSelectedFile(file.name);
+      setPreview(teams);setPreviewMatches(matches);setSelectedFile(file.name);
       setNotice("File validato. Controlla l'anteprima e conferma per pubblicarlo.");
     } catch (e) { setError(e instanceof Error ? e.message : "Lettura del file fallita."); }
     finally { setBusy(false);event.target.value = ""; }
@@ -163,23 +164,24 @@ export default function FipavStandingsAdmin() {
 
   async function publish(event: FormEvent) {
     event.preventDefault();
-    if (!session || !preview || !confirmed || !selectedFile) return;
+    if (!session || !preview || !previewMatches || !confirmed || !selectedFile) return;
     setBusy(true);setError("");setNotice("");
     try {
-      const result = await publishFipavStanding(preview,selectedFile,session);
-      setCurrent(result);setPreview(null);setSelectedFile("");setConfirmed(false);
-      setNotice("Classifica pubblicata correttamente. È già visibile nel Calendario senza nuovo deploy.");
+      const result = await publishFipavStanding(preview,previewMatches,selectedFile,session);
+      setCurrent(result);setPreview(null);setPreviewMatches(null);setSelectedFile("");setConfirmed(false);
+      setNotice("Classifica, risultati e calendario pubblicati correttamente. Sono visibili sul sito senza nuovo deploy.");
     } catch (e) { setError(e instanceof Error ? e.message : "Pubblicazione non riuscita."); }
     finally { setBusy(false); }
   }
 
   function signOut() {
     forgetGallerySession();setStage("login");setSession(null);
-    setPreview(null);setConfirmed(false);setSelectedFile("");setError("");setNotice("");
+    setPreview(null);setPreviewMatches(null);setConfirmed(false);setSelectedFile("");setError("");setNotice("");
   }
 
   const isSame = preview && current &&
-    fingerprintFipavTeams(preview) === fingerprintFipavTeams(current.teams);
+    fingerprintFipavTeams(preview) === fingerprintFipavTeams(current.teams) &&
+    fingerprintFipavMatches(previewMatches || []) === fingerprintFipavMatches(current.matches || []);
   const molinari = preview?.find(t => t.molinari);
   return (
     <main className="mv-fipav-admin" id="inizio">
@@ -188,7 +190,7 @@ export default function FipavStandingsAdmin() {
         <p className="mv-fipav-top">AREA RISERVATA / CLASSIFICA FIPAV</p>
         <h1>GESTIONE <span>CLASSIFICA.</span></h1>
         <p className="mv-fipav-lead">
-          Importa l'Excel ufficiale della Serie B2 femminile, Girone I. Il file viene controllato
+          Importa l'Excel ufficiale della Serie B2 femminile, Girone I: classifica, risultati e calendario. Il file viene controllato
           e mostrato in anteprima prima della pubblicazione. Nessuna modifica manuale al codice.
         </p>
         {!galleryConfigured && <div className="mv-fipav-feedback error">Supabase non configurato.</div>}
@@ -264,15 +266,16 @@ export default function FipavStandingsAdmin() {
                     </div>
                     <div className="mv-fipav-note">Molinari: <strong>{molinari?.position}ª</strong> · <strong>{molinari?.points} punti</strong></div>
                   </div>
+                  {previewMatches && <p className="mv-fipav-note"><strong>{previewMatches.filter(m => m.status === "played").length} partite disputate</strong> e {previewMatches.filter(m => m.status === "scheduled").length} prossime gare identificate nel Calendario. Questi risultati verranno aggiornati insieme alla classifica.</p>}
                   <PreviewTable teams={preview}/>
-                  {isSame && <p className="mv-fipav-feedback">Il file contiene esattamente la stessa classifica già pubblicata.</p>}
+                  {isSame && <p className="mv-fipav-feedback">Il file contiene la stessa classifica e gli stessi risultati già pubblicati.</p>}
                   <label className="mv-fipav-check">
                     <input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>
                     Confermo che questa classifica è stata scaricata dal portale FIPAV ufficiale e che i dati sono corretti.
                   </label>
                   <div className="mv-fipav-actions">
-                    <button className="mv-fipav-btn confirm" type="submit" disabled={!confirmed||busy||Boolean(isSame)}>Pubblica classifica ↗</button>
-                    <button className="mv-fipav-btn secondary" type="button" onClick={()=>{setPreview(null);setConfirmed(false);setSelectedFile("");}}>Annulla</button>
+                    <button className="mv-fipav-btn confirm" type="submit" disabled={!confirmed||busy||Boolean(isSame)}>Pubblica classifica e risultati ↗</button>
+                    <button className="mv-fipav-btn secondary" type="button" onClick={()=>{setPreview(null);setPreviewMatches(null);setConfirmed(false);setSelectedFile("");}}>Annulla</button>
                   </div>
                 </form>
               }

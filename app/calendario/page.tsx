@@ -423,17 +423,37 @@ function MatchCard({ match }: { match: VolleyMatch }) {
 function MatchesSection({ mode = "full", category, setCategory, tab, setTab, standing }: Props) {
   const categoryLabel = category === "all" ? "Tutte le squadre" : categories.find((item) => item.id === category)?.label ?? "Squadra";
 
+  // Le gare del calendario vengono sincronizzate con lo stesso Excel della classifica.
+  // Se Supabase non risponde, rimane disponibile l'ultimo archivio locale verificato.
+  const currentMatches = useMemo(() => {
+    const official = new Map((standing?.matches ?? []).map(item => [item.id, item]));
+    return matches.map(match => {
+      const updated = match.category === "serie-b2" ? official.get(match.id) : undefined;
+      if (!updated) return match;
+      return {
+        ...match,
+        round: updated.round,
+        date: updated.date,
+        time: updated.time,
+        status: updated.status,
+        homeSets: updated.status === "played" ? updated.homeSets : undefined,
+        awaySets: updated.status === "played" ? updated.awaySets : undefined,
+        sets: updated.status === "played" ? updated.sets : undefined,
+      };
+    });
+  }, [standing]);
+
   const rows = useMemo(() => {
-    return matches
+    return currentMatches
       .filter((match) => category === "all" || match.category === category)
       .filter((match) => tab === "next" ? match.status === "scheduled" : match.status === "played")
       .sort((a, b) => tab === "results" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
-  }, [tab, category]);
+  }, [tab, category, currentMatches]);
 
-  const latestResult = matches
+  const latestResult = currentMatches
     .filter((match) => match.status === "played" && (category === "all" || match.category === category))
     .sort((a, b) => b.date.localeCompare(a.date))[0];
-  const nextMatch = matches
+  const nextMatch = currentMatches
     .filter((match) => match.status === "scheduled" && (category === "all" || match.category === category))
     .sort((a, b) => a.date.localeCompare(b.date))[0];
 

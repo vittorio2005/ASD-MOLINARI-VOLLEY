@@ -6,6 +6,17 @@ export type FipavTeam = {
   won: number; lost: number; sf: number; sa: number; molinari: boolean;
 };
 
+export type FipavMatch = {
+  id: string;
+  round: number;
+  date: string;
+  time: string;
+  status: "played" | "scheduled";
+  homeSets?: number;
+  awaySets?: number;
+  sets?: string[];
+};
+
 export type FipavStanding = {
   id: string;
   competition_key: string;
@@ -15,6 +26,7 @@ export type FipavStanding = {
   source_filename: string;
   round_label: string;
   teams: FipavTeam[];
+  matches: FipavMatch[];
   imported_at: string;
 };
 
@@ -60,23 +72,58 @@ export function validateFipavTeams(teams: FipavTeam[]): void {
   }
 }
 
+export function validateFipavMatches(matches: FipavMatch[]): void {
+  if (matches.length !== 24) {
+    throw new Error("Il calendario FIPAV deve contenere 24 partite Molinari, esclusi i due turni RIPOSA.");
+  }
+  const ids = new Set<string>();
+  const rounds = new Set<number>();
+  for (const match of matches) {
+    if (!/^b2-\d{5}$/.test(match.id) || ids.has(match.id) ||
+        !Number.isInteger(match.round) || match.round < 1 || match.round > 26 ||
+        match.round === 5 || match.round === 18 || rounds.has(match.round) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(match.date) ||
+        !/^\d{2}:\d{2}$/.test(match.time)) {
+      throw new Error("Partita duplicata o formato calendario non valido (" + match.id + ").");
+    }
+    ids.add(match.id);
+    rounds.add(match.round);
+    if (match.status === "played") {
+      const a = match.homeSets, b = match.awaySets;
+      if (!Number.isInteger(a) || !Number.isInteger(b) || a! < 0 || b! < 0 ||
+          Math.max(a!, b!) !== 3 || Math.min(a!, b!) > 2 ||
+          match.sets?.length !== a! + b! || !match.sets.every(x => /^\d{1,2}–\d{1,2}$/.test(x))) {
+        throw new Error("Risultato non valido per la partita " + match.id + ".");
+      }
+    } else if (match.status !== "scheduled" || match.homeSets !== undefined || match.awaySets !== undefined) {
+      throw new Error("Stato partita non valido per " + match.id + ".");
+    }
+  }
+}
+
+export function fingerprintFipavMatches(matches: FipavMatch[]): string {
+  return JSON.stringify(matches);
+}
+
 export function fingerprintFipavTeams(teams: FipavTeam[]): string {
   return JSON.stringify(teams.map(t => [t.position,t.name,t.points,t.played,t.won,t.lost,t.sf,t.sa]));
 }
 
 export async function publishFipavStanding(
-  teams: FipavTeam[], sourceFileName: string, session: GallerySession
+  teams: FipavTeam[], matches: FipavMatch[], sourceFileName: string, session: GallerySession
 ): Promise<FipavStanding> {
   if (!galleryConfigured || !gallerySessionHasMfa(session)) {
     throw new Error("Per pubblicare è necessario l'accesso redazionale con Authenticator.");
   }
   validateFipavTeams(teams);
+  validateFipavMatches(matches);
   const previous = await fetchLatestFipavStanding();
   const maxPlayed = Math.max(...teams.map(t => t.played));
   if (previous && maxPlayed < Math.max(...previous.teams.map(t => t.played))) {
     throw new Error("Questo Excel contiene meno giornate dell'ultima classifica pubblicata.");
   }
-  if (previous && fingerprintFipavTeams(previous.teams) === fingerprintFipavTeams(teams)) {
+  if (previous && fingerprintFipavTeams(previous.teams) === fingerprintFipavTeams(teams) &&
+      fingerprintFipavMatches(previous.matches || []) === fingerprintFipavMatches(matches)) {
     throw new Error("La classifica è identica a quella pubblicata. Nessun aggiornamento necessario.");
   }
   const payload = {
@@ -87,6 +134,7 @@ export async function publishFipavStanding(
     source_filename: sourceFileName.slice(0, 200),
     round_label: maxPlayed + "ª giornata",
     teams,
+    matches,
     uploaded_by: session.user.id
   };
   const response = await fetch(base + "/rest/v1/fipav_standings_snapshots?select=*", {

@@ -6,7 +6,7 @@
  */
 
 export const CLUB_NAME = "FacileRent Molinari Napoli";
-export const MATCHES_LAST_CHECK = "4 dicembre 2026";
+export const MATCHES_LAST_CHECK = "14 dicembre 2026";
 
 export const categories = [
   { id: "serie-b2", label: "Serie B2 femminile" },
@@ -159,7 +159,10 @@ export const matches: VolleyMatch[] = [
     home: CLUB_NAME,
     away: "AS Labruna Monopoli",
     venue: "PalaVesuvio (Pal. C. Ivan Meriggioli) · Ponticelli, Napoli",
-    status: "scheduled",
+    status: "played",
+    homeSets: 0,
+    awaySets: 3,
+    sets: ["18–25", "15–25", "16–25"],
     sourceUrl: "https://www.federvolley.it/serie-b2-femminile-calendario",
   },
   {
@@ -172,7 +175,10 @@ export const matches: VolleyMatch[] = [
     home: "Eurimpianti Oria",
     away: CLUB_NAME,
     venue: "Palazzetto dello Sport · Oria (BR)",
-    status: "scheduled",
+    status: "played",
+    homeSets: 3,
+    awaySets: 0,
+    sets: ["25–23", "25–19", "25–19"],
     sourceUrl: "https://www.federvolley.it/serie-b2-femminile-calendario",
   },
   {

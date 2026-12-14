@@ -1,5 +1,5 @@
-import type { FipavTeam } from "./fipavStandings";
-import { validateFipavTeams } from "./fipavStandings";
+import type { FipavMatch, FipavTeam } from "./fipavStandings";
+import { validateFipavMatches, validateFipavTeams } from "./fipavStandings";
 
 /**
  * Lettore XLSX limitato al formato di esportazione FIPAV.
@@ -160,4 +160,85 @@ export async function readFipavExcel(file: File): Promise<FipavTeam[]> {
   }
   validateFipavTeams(teams);
   return teams;
+}
+
+
+/** Importa classifica e risultati dallo STESSO file della federazione. */
+export async function readFipavPackage(file: File): Promise<{ teams: FipavTeam[]; matches: FipavMatch[] }> {
+  const teams = await readFipavExcel(file);
+  const buffer = await file.arrayBuffer();
+  const entries = zipDirectory(buffer);
+  const workbook = await unpackXml(buffer, entries, "xl/workbook.xml");
+  const calendar = elements(workbook, "sheet").find(
+    sheet => sheet.getAttribute("name")?.toLocaleLowerCase("it-IT") === "calendario"
+  );
+  if (!calendar) throw new Error("Nell'Excel FIPAV manca il foglio 'Calendario'.");
+  const relationId = calendar.getAttribute("r:id") ||
+    calendar.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+  const relations = await unpackXml(buffer, entries, "xl/_rels/workbook.xml.rels");
+  const relation = elements(relations, "Relationship").find(el => el.getAttribute("Id") === relationId);
+  let path = relation?.getAttribute("Target") || "";
+  if (path.startsWith("/")) path = path.slice(1);
+  else if (path.startsWith("worksheets/")) path = "xl/" + path;
+  else if (!path.startsWith("xl/")) path = "xl/" + path;
+  if (!/^xl\/worksheets\/[^/]+\.xml$/.test(path)) {
+    throw new Error("Il foglio Calendario non ha un riferimento valido.");
+  }
+  const shared: string[] = [];
+  if (entries.has("xl/sharedStrings.xml")) {
+    const strings = await unpackXml(buffer, entries, "xl/sharedStrings.xml");
+    for (const si of elements(strings, "si")) {
+      shared.push(elements(si, "t").map(t => t.textContent || "").join(""));
+    }
+  }
+  const sheet = await unpackXml(buffer, entries, path);
+  const rows = new Map<number, Record<string, string>>();
+  for (const row of elements(sheet, "row")) {
+    const idx = Number(row.getAttribute("r"));
+    if (Number.isInteger(idx)) rows.set(idx, rowCells(row, shared));
+  }
+  const headline = rows.get(2)?.A || "";
+  if (!/serie\s*b2/i.test(headline) || !/femminile/i.test(headline) ||
+      !/girone\s*i\b/i.test(headline) || !/2026\s*\/\s*2027/.test(headline)) {
+    throw new Error("Calendario non corrispondente a Serie B2 femminile Girone I, 2026/27.");
+  }
+  let round = 0;
+  const matches: FipavMatch[] = [];
+  for (const [, cells] of [...rows.entries()].sort((a,b) => a[0]-b[0])) {
+    const marker = /^Giornata\s+(\d+)\b/i.exec(cells.A || "");
+    if (marker) { round = Number(marker[1]); continue; }
+    if (!/molinari/i.test((cells.G || "") + " " + (cells.H || "")) ||
+        (cells.G || "").toUpperCase() === "RIPOSA" || (cells.H || "").toUpperCase() === "RIPOSA") continue;
+    if (!/^\d{5}$/.test(cells.A || "")) throw new Error("ID partita FIPAV mancante.");
+    const serial = Number(cells.C);
+    const timeFraction = Number(cells.D);
+    if (!Number.isInteger(serial) || serial < 46000 || serial > 48000 ||
+        !Number.isFinite(timeFraction) || timeFraction < 0 || timeFraction >= 1) {
+      throw new Error("Data/orario anomali per la gara " + cells.A + ".");
+    }
+    const date = new Date(Date.UTC(1899,11,30) + serial*86400000).toISOString().slice(0,10);
+    const totalMinutes = Math.round(timeFraction*1440);
+    const time = String(Math.floor(totalMinutes/60)).padStart(2,"0") + ":" +
+      String(totalMinutes%60).padStart(2,"0");
+    const result = (cells.I || "").trim();
+    const match: FipavMatch = {
+      id: "b2-" + cells.A, round, date, time,
+      status: result ? "played" : "scheduled"
+    };
+    if (result) {
+      if (!/^[0-3]-[0-3]$/.test(result)) throw new Error("Risultato non valido per la gara " + cells.A + ".");
+      const [home, away] = result.split("-").map(Number);
+      match.homeSets = home; match.awaySets = away;
+      match.sets = ["J","K","L","M","N"].map(key => (cells[key] || "").trim())
+        .filter(Boolean).map(set => {
+          if (!/^\d{1,2}\/\d{1,2}$/.test(set)) {
+            throw new Error("Punteggio set non valido per la gara " + cells.A + ".");
+          }
+          return set.replace("/", "–");
+        });
+    }
+    matches.push(match);
+  }
+  validateFipavMatches(matches);
+  return { teams, matches };
 }
