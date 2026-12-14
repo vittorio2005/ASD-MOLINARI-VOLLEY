@@ -1,6 +1,10 @@
 name: Sync classifica ufficiale FIPAV B2
 
 on:
+  push:
+    paths:
+      - ".github/workflows/fipav-sync.yml"
+      - "scripts/fipav-sync.mjs"
   schedule:
     - cron: "17 */4 * * *"
   workflow_dispatch:
@@ -32,8 +36,10 @@ jobs:
       - name: Validate existing standings and parser
         run: node scripts/fipav-sync.mjs --selftest
       - name: Read and validate official standings
+        if: github.event_name != 'push'
         run: node scripts/fipav-sync.mjs
       - name: Publish only verified changes
+        if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
