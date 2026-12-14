@@ -29,7 +29,9 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
   if (!newsConfigured) throw new Error("Supabase non è ancora configurato.");
   const headers = new Headers(init.headers);
   headers.set("apikey", anon);
-  headers.set("Authorization", "Bearer " + (token || anon));
+  // Per le richieste pubbliche basta apikey (anche con sb_publishable_...).
+  // Solo i redattori inviano il JWT Supabase nel campo Authorization.
+  if (token) headers.set("Authorization", "Bearer " + token);
   const result = await fetch(base + path, { ...init, headers, cache: "no-store" });
   if (!result.ok) {
     let details = "";

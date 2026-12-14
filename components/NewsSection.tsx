@@ -41,6 +41,20 @@ const newsCSS = String.raw`
 .mv-news-subtitle { font:900 27px "Barlow Condensed",Impact,sans-serif; color:#173d82; margin:25px 0 5px; }
 .mv-news-download { display:inline-flex; margin-top:22px; background:#2456a6; color:#fff; font-size:12px; font-weight:900; padding:13px 18px; border-radius:7px; }
 .mv-news-loading { margin:0; padding:15px 0; color:#70819a; }
+.mv-news-share { margin-top:34px; padding:24px; border:1px solid #c8d8ec; background:#f7faff; border-radius:12px; }
+.mv-news-share h3 { margin:0 0 7px; color:#102b58; font:900 27px/1.1 "Barlow Condensed",Impact,sans-serif; text-transform:uppercase; }
+.mv-news-share p { margin:0 0 15px; color:#62718b; font-size:12px; line-height:1.75; }
+.mv-news-shareButtons { display:flex; flex-wrap:wrap; gap:9px; }
+.mv-news-shareButton { display:inline-flex; align-items:center; justify-content:center; padding:11px 15px; min-height:42px; border:1px solid #aec5e1; border-radius:7px; background:#fff; font-size:12px; font-weight:800; color:#1e4d91; cursor:pointer; text-decoration:none; transition:background .2s,transform .2s; }
+.mv-news-shareButton:hover { background:#e9f1fb; transform:translateY(-2px); }
+.mv-news-shareButton.primary { background:#2456a6; border-color:#2456a6; color:#fff; }
+.mv-news-shareButton.primary:hover { background:#163e83; }
+.mv-news-shareButton:disabled { opacity:.55; cursor:progress; }
+.mv-news-shareButton:focus-visible { outline:3px solid #f45198; outline-offset:3px; }
+.mv-news-shareMessage { margin-top:14px !important; color:#1d527e !important; font-weight:700; }
+.mv-news-pdfActions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:22px; }
+.mv-news-pdfActions .mv-news-download { margin-top:0; border:0; cursor:pointer; }
+@media(prefers-reduced-motion:reduce) { .mv-news-shareButton { transition:none; } .mv-news-shareButton:hover { transform:none; } }
 @media(max-width:980px) { .mv-news-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:700px) { .mv-news-wrap { width:calc(100% - 36px); } .mv-news-grid { grid-template-columns:1fr; } .mv-news-article .mv-news-cover { aspect-ratio:16/9; } }
 @media(prefers-reduced-motion:reduce) { .mv-news-card { transition:none; } .mv-news-card:hover { transform:none; } }
@@ -79,12 +93,105 @@ function NewsCard({ item }: { item: NewsItem }) {
   );
 }
 
+
+function NewsShare({ item }: { item: NewsItem }) {
+  const [url, setUrl] = useState("");
+  const [message, setMessage] = useState("");
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  useEffect(() => {
+    const path = galleryBasePath + "/news/?slug=" + encodeURIComponent(item.slug);
+    setUrl(new URL(path, window.location.origin).href);
+  }, [item.slug]);
+
+  const text = item.title + " | FacileRent Molinari Volley Napoli";
+  const whatsappUrl = "https://wa.me/?text=" + encodeURIComponent(text + "\n" + url);
+  const emailUrl = "mailto:?subject=" + encodeURIComponent(item.title) +
+    "&body=" + encodeURIComponent("Ti segnalo questo comunicato stampa della Molinari Volley:\n\n" + url);
+
+  async function copyArticleUrl() {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setMessage("Link copiato! Puoi inviarlo in qualsiasi chat.");
+    } catch {
+      window.prompt("Copia questo link:", url);
+      setMessage("Seleziona e copia il collegamento per condividerlo.");
+    }
+  }
+
+  async function shareLink() {
+    if (!url) return;
+    if (typeof navigator.share !== "function") {
+      await copyArticleUrl();
+      return;
+    }
+    try {
+      await navigator.share({ title: item.title, text, url });
+      setMessage("Condivisione completata.");
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      await copyArticleUrl();
+    }
+  }
+
+  async function shareActualPdf() {
+    if (!item.pdf_path || pdfBusy) return;
+    if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
+      setMessage("Il dispositivo non supporta l'invio diretto di PDF. Apri il PDF e allegalo a WhatsApp o email, oppure condividi il link dell'articolo.");
+      return;
+    }
+    setPdfBusy(true);
+    setMessage("");
+    try {
+      const signed = await signedNewsFile(item.pdf_path);
+      const response = await fetch(signed);
+      if (!response.ok) throw new Error("Impossibile scaricare il PDF.");
+      const blob = await response.blob();
+      if (blob.size > 10 * 1024 * 1024) throw new Error("Il PDF supera 10 MB.");
+      const file = new File([blob], "comunicato-" + item.slug + ".pdf", { type: "application/pdf" });
+      if (!navigator.canShare({ files: [file] })) {
+        setMessage("La tua app non supporta la condivisione di file PDF. Apri il PDF per allegarlo manualmente o invia il link dell'articolo.");
+        return;
+      }
+      await navigator.share({ title: item.title, files: [file] });
+      setMessage("File PDF condiviso.");
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setMessage(error instanceof Error ? error.message + " Puoi condividere il link permanente qui sopra." : "Condivisione PDF non riuscita.");
+    } finally { setPdfBusy(false); }
+  }
+
+  return (
+    <section className="mv-news-share" aria-label="Condividi questo comunicato stampa">
+      <h3>Condividi il comunicato</h3>
+      <p>Invia il link permanente a questa pagina. Il PDF allegato, se disponibile, può essere aperto separatamente.</p>
+      <div className="mv-news-shareButtons">
+        <a className="mv-news-shareButton primary" href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="Condividi il comunicato su WhatsApp">WhatsApp ↗</a>
+        <a className="mv-news-shareButton" href={emailUrl} aria-label="Condividi il comunicato per email">Email ↗</a>
+        <button type="button" className="mv-news-shareButton" onClick={copyArticleUrl} disabled={!url}>Copia link</button>
+        <button type="button" className="mv-news-shareButton" onClick={shareLink} disabled={!url}>Altre app ↗</button>
+      </div>
+      {item.pdf_path ? (
+        <div className="mv-news-pdfActions">
+          <button type="button" className="mv-news-shareButton" onClick={shareActualPdf} disabled={pdfBusy}>
+            {pdfBusy ? "Preparazione PDF…" : "Condividi il PDF come file"}
+          </button>
+        </div>
+      ) : null}
+      {message ? <p className="mv-news-shareMessage" role="status">{message}</p> : null}
+    </section>
+  );
+}
+
 function NewsArticle({ item }: { item: NewsItem }) {
   const [pdfUrl, setPdfUrl] = useState("");
   useEffect(() => {
     let active = true;
     setPdfUrl("");
-    if (item.pdf_path) signedNewsFile(item.pdf_path).then(url => { if (active) setPdfUrl(url); }).catch(() => {});
+    if (item.pdf_path) signedNewsFile(item.pdf_path)
+      .then(url => { if (active) setPdfUrl(url); })
+      .catch(() => { if (active) setPdfUrl(""); });
     return () => { active = false; };
   }, [item.pdf_path]);
   return (
@@ -101,7 +208,12 @@ function NewsArticle({ item }: { item: NewsItem }) {
               ? <h3 className="mv-news-subtitle" key={index}>{part}</h3>
               : <p className="mv-news-paragraph" key={index}>{part}</p>
           )}
-          {pdfUrl ? <a className="mv-news-download" href={pdfUrl} target="_blank" rel="noopener noreferrer">SCARICA PDF ↗</a> : null}
+          {pdfUrl ? (
+            <div className="mv-news-pdfActions">
+              <a className="mv-news-download" href={pdfUrl} target="_blank" rel="noopener noreferrer" aria-label="Apri il PDF del comunicato stampa">APRI IL PDF ALLEGATO ↗</a>
+            </div>
+          ) : null}
+          <NewsShare item={item} />
         </div>
       </article>
     </>

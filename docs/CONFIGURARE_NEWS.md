@@ -48,7 +48,7 @@ rimozione di un comunicato non revoca automaticamente i link gia' emessi.
 Per materiali altamente riservati, evitare il caricamento fino all'autorizzazione.
 
 File ammessi dalla redazione:
-- JPG e WebP, massimo 5 MB.
+- JPG, PNG e WebP originali, massimo 5 MB. Salvataggio copertine in WebP fino a 2 MB.
 - PDF, massimo 10 MB.
 - Non caricare file DOCX contenenti dati personali non autorizzati.
 
@@ -62,7 +62,7 @@ Le risorse da caricare nel repository, dopo conferma delle autorizzazioni, sono:
 - `public/videos/molinari-presentazione.mp4`
 - `public/videos/molinari-poster.jpg`
 
-La Home mostra un riquadro di attesa finche' il video non viene pubblicato.
+La Home visualizza il player video se il MP4 e' stato pubblicato nel repository.
 Questo evita un player rotto o la pubblicazione anticipata di persone riconoscibili.
 
 ## Media del comunicato
@@ -82,3 +82,61 @@ il sistema lo memorizza nel bucket privato, senza collegarlo al file locale.
 - Verificare che un amministratore con `aal2` possa pubblicare.
 - Verificare l'accessibilita' e il rinnovo degli URL firmati per post e PDF.
 - Trattare dati personali e immagini secondo GDPR, informativa e liberatorie.
+
+
+## Regole editoriali della nuova redazione
+
+Il form di `/admin/news/` controlla e mostra prima dell'invio:
+
+| Materiale | Limite | Controllo |
+| --- | --- | --- |
+| Copertina JPG, PNG, WebP | max 5 MB originale | minimo dopo ritaglio 960 x 540 |
+| Copertina ottimizzata | max 2 MB | conversione WebP e ritaglio centrale 16:9 |
+| Dimensione consigliata | 1600 x 900 | anteprima reale prima del salvataggio |
+| PDF allegato | max 10 MB | verifiche MIME e dimensione |
+
+La foto scelta viene ritagliata al centro a 16:9 e convertita in WebP.
+Quando il ritaglio modifica significativamente la composizione, l'operatore deve
+spuntare "Ho controllato l'anteprima". Non esiste un ritaglio automatico del volto:
+per proteggere il soggetto bisogna verificare l'anteprima e cambiare l'immagine
+se il soggetto risulta tagliato. Il controllo lato client e' accompagnato dal
+limite di dimensione e dai tipi MIME consentiti dal bucket Supabase; per
+controlli server dei pixel in modo obbligatorio occorrerebbe una Edge Function.
+
+### Condivisione da parte dei visitatori
+
+Ogni articolo ha una URL stabile:
+`https://vittorio2005.github.io/ASD-MOLINARI-VOLLEY/news/?slug=IL-SUO-SLUG`
+
+La pagina del comunicato permette:
+- Condivisione del link permanente tramite WhatsApp ed email.
+- Copia del link e sistema nativo di condivisione (se supportato).
+- Apertura del PDF allegato, se presente.
+- Condivisione del **file PDF** dal dispositivo quando Web Share supporta i
+  file (ad esempio browser mobili compatibili). Altrimenti la persona puo'
+  aprire o scaricare il PDF e allegarlo manualmente.
+- Gli URL firmati Supabase del PDF non sono link permanenti: non vanno copiati
+  come collegamenti durevoli. Si condivide invece la pagina dell'articolo.
+
+### Cosa resta da fare prima del primo accesso reale
+
+**Le modifiche al repository NON eseguono automaticamente SQL su Supabase.**
+Verificare manualmente che:
+- `supabase/news.sql` sia stato applicato al progetto della societa';
+- il bucket `molinari-news` risulti privato;
+- le policy RLS impediscano agli anonimi di leggere bozze o scrivere;
+- gli account redazione risultino in `gallery_admins` e abbiano MFA TOTP;
+- l'informativa e le liberatorie coprano fotografie e comunicati pubblicati.
+
+Solo a questo punto aggiungere i due GitHub Actions Secrets
+`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+Il secondo valore puo' essere una **chiave publishable** (`sb_publishable_`),
+non e' una chiave segreta ed e' incorporato nell'applicazione.
+Non usare MAI chiavi secret/service_role nel browser o in `NEXT_PUBLIC_*`.
+
+Dopo la configurazione, riavviare il workflow da GitHub Actions: la build
+esporta le variabili Next.js nel sito statico. La homepage passera'
+all'elenco Supabase quando la configurazione e' attiva.
+Prima di attivare i Secrets, importare in Supabase il comunicato ufficiale
+del 4 dicembre 2026 oppure prepararsi a vederlo scomparire temporaneamente
+dalla lista pubblica.

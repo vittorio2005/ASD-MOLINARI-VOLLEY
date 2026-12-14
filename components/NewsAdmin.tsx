@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { formatFileSize, prepareNewsCover, validateNewsPdf } from "../lib/newsMedia";
 import {
   enrollGalleryMfa, forgetGallerySession, galleryConfigured, gallerySessionHasMfa,
   getAuthorizedGallerySession, getGalleryMfaFactors, loginGallery, rememberGallerySession,
@@ -9,7 +10,7 @@ import {
 import { officialRelease } from "../data/news";
 import {
   deleteNewsPost, listNewsPosts, removeNewsFile, saveNewsPost,
-  setNewsAssets, uploadNewsFile, type NewsInput, type NewsRecord,
+  setNewsAssets, signedNewsFile, uploadNewsFile, type NewsInput, type NewsRecord,
 } from "../lib/news";
 import { galleryBasePath } from "../lib/gallery";
 
@@ -42,6 +43,15 @@ const adminCSS = String.raw`
 .mv-editor-tag { font-size:10px; font-weight:900; letter-spacing:.12em; color:#2456a6; }
 .mv-editor-tag.draft { color:#9a6172; }
 .mv-editor-help { margin-top:18px; font-size:12px; line-height:1.8; color:#62718b; }
+.mv-editor-filehint { display:block; font-size:12px; line-height:1.6; font-weight:500; color:#647893; }
+.mv-editor-mediaPreview { border:1px dashed #9bb6d7; border-radius:9px; background:#f7faff; padding:16px; }
+.mv-editor-mediaPreview img { width:min(100%,520px); height:auto; aspect-ratio:16/9; object-fit:cover; border-radius:6px; border:1px solid #c1d0e4; display:block; }
+.mv-editor-mediaPreview p { font-size:12px; color:#526986; line-height:1.7; margin:9px 0 0; }
+.mv-editor-cropNotice { margin-top:12px; padding:10px 12px; border-left:3px solid #f45198; background:#fff0f8; font-size:12px; line-height:1.6; color:#742d52; }
+.mv-editor-filechip { display:block; background:#e9f1fb; color:#2456a6; font-size:12px; border-radius:6px; padding:10px 12px; font-weight:700; margin-top:8px; }
+.mv-editor-check.mv-editor-cropConfirm { margin-top:12px; color:#173d79; font-weight:700; }
+.mv-editor-check input { width:auto; }
+
 .mv-editor a { color:#2456a6; text-decoration:underline; text-underline-offset:3px; }
 @media(max-width:700px) { .mv-editor-grid { grid-template-columns:1fr; } .mv-editor-wide { grid-column:auto; } }
 `;
@@ -67,9 +77,57 @@ export default function NewsAdmin() {
   const [draft, setDraft] = useState<Draft>(blank);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState("");
+  const [existingCover, setExistingCover] = useState("");
+  const [coverDetails, setCoverDetails] = useState("");
+  const [coverCropped, setCoverCropped] = useState(false);
+  const [cropAccepted, setCropAccepted] = useState(false);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [pdfDetails, setPdfDetails] = useState("");
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!imageFile) { setCoverPreview(""); return; }
+    const url = URL.createObjectURL(imageFile);
+    setCoverPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
+
+  async function chooseCover(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    setImageFile(null); setCoverDetails(""); setCoverCropped(false); setCropAccepted(false);
+    setMessage("");
+    if (!file) return;
+    setCoverBusy(true);
+    try {
+      const result = await prepareNewsCover(file);
+      setImageFile(result.file);
+      setCoverCropped(result.cropped);
+      setCropAccepted(!result.cropped);
+      setCoverDetails(
+        result.originalWidth + " × " + result.originalHeight + " px originali → " +
+        result.outputWidth + " × " + result.outputHeight + " px WebP (" + formatFileSize(result.file.size) + ")."
+      );
+    } catch (error) {
+      event.target.value = "";
+      setMessage(error instanceof Error ? error.message : "Impossibile elaborare la copertina.");
+    } finally { setCoverBusy(false); }
+  }
+
+  function choosePdf(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setPdfFile(null); setPdfDetails(""); setMessage("");
+    if (!file) return;
+    try {
+      validateNewsPdf(file);
+      setPdfFile(file); setPdfDetails(file.name + " (" + formatFileSize(file.size) + ")");
+    } catch (error) {
+      event.target.value = "";
+      setMessage(error instanceof Error ? error.message : "Allegato PDF non valido.");
+    }
+  }
 
   async function reload(s: GallerySession) {
     setPosts(await listNewsPosts(s));
@@ -137,12 +195,18 @@ export default function NewsAdmin() {
   function edit(post: NewsRecord) {
     setSelectedId(post.id);
     setDraft({ title: post.title, summary: post.summary, category: post.category, date: post.published_at, body: post.body, published: post.published });
-    setImageFile(null); setPdfFile(null); setRightsConfirmed(false);
+    setImageFile(null); setPdfFile(null); setCoverDetails(""); setPdfDetails("");
+    setCoverCropped(false); setCropAccepted(false); setExistingCover("");
+    if (post.image_path) signedNewsFile(post.image_path, session?.access_token)
+      .then(setExistingCover).catch(() => setExistingCover(""));
+    setRightsConfirmed(false);
     setMessage("Modifica il comunicato e salva. Gli eventuali nuovi allegati sostituiranno i precedenti.");
     document.getElementById("mv-editor-form")?.scrollIntoView({ behavior: "smooth" });
   }
   function reset() {
     setSelectedId(""); setDraft(blank); setImageFile(null); setPdfFile(null);
+    setCoverDetails(""); setPdfDetails(""); setExistingCover("");
+    setCoverCropped(false); setCropAccepted(false); setCoverBusy(false);
     setRightsConfirmed(false);
     const fileInputs = document.querySelectorAll<HTMLInputElement>(".mv-editor input[type=file]");
     fileInputs.forEach(input => { input.value = ""; });
@@ -154,13 +218,17 @@ export default function NewsAdmin() {
       category: officialRelease.category, date: officialRelease.date,
       body: officialRelease.body, published: false,
     });
-    setImageFile(null); setPdfFile(null); setRightsConfirmed(false);
+    setImageFile(null); setPdfFile(null); setCoverDetails(""); setPdfDetails("");
+    setExistingCover(""); setCoverCropped(false); setCropAccepted(false);
+    setRightsConfirmed(false);
     setMessage("Testo del comunicato del 4 dicembre precaricato. Aggiungi la fotografia e autorizza la pubblicazione prima di salvarlo.");
   }
 
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!session) return;
+    if (coverBusy) { setMessage("Completa prima l'elaborazione della copertina."); return; }
+    if (coverCropped && !cropAccepted) { setMessage("Conferma l'anteprima del ritaglio 16:9 prima di salvare."); return; }
     if (draft.published && !rightsConfirmed) { setMessage("Conferma i diritti di pubblicazione prima di rendere visibile il comunicato."); return; }
     setBusy(true); setMessage("");
     try {
@@ -264,12 +332,37 @@ export default function NewsAdmin() {
                 <label className="mv-editor-field">Categoria<select value={draft.category} onChange={e => setDraft({ ...draft, category: e.target.value })}><option>SERIE B2</option><option>SETTORE GIOVANILE</option><option>SOCIETÀ</option><option>COMUNICATO</option><option>EVENTI</option><option>SPONSOR</option></select></label>
                 <label className="mv-editor-field mv-editor-wide">Riassunto / anteprima<textarea maxLength={700} required value={draft.summary} onChange={e => setDraft({ ...draft, summary: e.target.value })} style={{ minHeight: 95 }} /></label>
                 <label className="mv-editor-field mv-editor-wide">Testo integrale<textarea required minLength={20} maxLength={20000} value={draft.body} onChange={e => setDraft({ ...draft, body: e.target.value })} style={{ minHeight: 280 }} placeholder="Separa i paragrafi con una riga vuota." /></label>
-                <label className="mv-editor-field">Fotografia JPG/WebP (max 5 MB)<input type="file" accept="image/jpeg,image/webp" onChange={e => setImageFile(e.target.files?.[0] ?? null)} /></label>
-                <label className="mv-editor-field">PDF allegato (max 10 MB)<input type="file" accept="application/pdf" onChange={e => setPdfFile(e.target.files?.[0] ?? null)} /></label>
+                <label className="mv-editor-field mv-editor-wide">
+                  Copertina del comunicato
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseCover} disabled={busy || coverBusy} aria-describedby="mv-editor-coverGuide" />
+                  <span className="mv-editor-filehint" id="mv-editor-coverGuide">JPG, PNG o WebP · massimo 5 MB originale · consigliato 1600 × 900 px (16:9), minimo effettivo 960 × 540 px. Ritaglio centrale e conversione WebP automatica, massimo 2 MB. Controlla che il soggetto non venga tagliato.</span>
+                </label>
+                <div className="mv-editor-mediaPreview mv-editor-wide" aria-live="polite">
+                  {coverBusy ? <p>Ottimizzazione della copertina…</p> : coverPreview || existingCover ? (
+                    <img src={coverPreview || existingCover} alt="Anteprima della copertina 16:9 che apparirà sul sito" />
+                  ) : <p>La copertina comparirà qui in formato 16:9. La fotografia è facoltativa.</p>}
+                  {coverDetails ? <p>{coverDetails}</p> : selectedId && existingCover ? <p>Copertina già pubblicata: scegli un file solo se desideri sostituirla.</p> : null}
+                  {coverCropped ? (
+                    <div className="mv-editor-cropNotice">
+                      La fotografia originale non era in formato 16:9. Il sistema ha ritagliato il centro.
+                      <label className="mv-editor-check mv-editor-cropConfirm">
+                        <input type="checkbox" checked={cropAccepted} onChange={event => setCropAccepted(event.target.checked)} />
+                        Ho controllato l'anteprima e approvo il ritaglio.
+                      </label>
+                    </div>
+                  ) : null}
+                </div>
+                <label className="mv-editor-field mv-editor-wide">
+                  Allegato del comunicato (PDF facoltativo)
+                  <input type="file" accept="application/pdf,.pdf" onChange={choosePdf} disabled={busy} />
+                  <span className="mv-editor-filehint">Massimo 10 MB. Il PDF è conservato in uno spazio privato e reso accessibile soltanto quando il comunicato è pubblicato.</span>
+                  {pdfDetails ? <span className="mv-editor-filechip">{pdfDetails}</span> : null}
+                  {selectedId && posts.find(post => post.id === selectedId)?.attachment_path && !pdfFile ? <span className="mv-editor-filehint">PDF già associato al comunicato. Seleziona un nuovo file solo per sostituirlo.</span> : null}
+                </label>
                 <label className="mv-editor-check mv-editor-wide"><input type="checkbox" checked={draft.published} onChange={e => setDraft({ ...draft, published: e.target.checked })} /> Pubblica sul sito (se non selezionato, resta una bozza privata).</label>
                 <label className="mv-editor-check mv-editor-wide"><input type="checkbox" checked={rightsConfirmed} onChange={e => setRightsConfirmed(e.target.checked)} /> Confermo di avere il permesso di pubblicare testi, fotografie, video e dati personali interessati, comprese le autorizzazioni per i minori quando necessarie.</label>
                 <div className="mv-editor-controls mv-editor-wide">
-                  <button type="submit" className="mv-editor-btn" disabled={busy}>{busy ? "Salvataggio…" : draft.published ? "Pubblica comunicato" : "Salva bozza"}</button>
+                  <button type="submit" className="mv-editor-btn" disabled={busy || coverBusy}>{busy || coverBusy ? "Elaborazione…" : draft.published ? "Pubblica comunicato" : "Salva bozza"}</button>
                   <button type="button" className="mv-editor-btn secondary" onClick={reset} disabled={busy}>Annulla</button>
                 </div>
               </form>

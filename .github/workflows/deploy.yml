@@ -35,6 +35,11 @@ jobs:
 
       - name: Build Next.js
         run: npm run build
+        env:
+          # Valori configurati in GitHub Settings > Secrets and variables > Actions.
+          # La chiave qui e' soltanto ANON / PUBLISHABLE: mai service_role.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
