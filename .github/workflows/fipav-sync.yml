@@ -36,10 +36,18 @@ jobs:
       - name: Validate existing standings and parser
         run: node scripts/fipav-sync.mjs --selftest
       - name: Read and validate official standings
+        id: read_source
         if: github.event_name != 'push'
+        continue-on-error: true
         run: node scripts/fipav-sync.mjs
+      - name: Report unavailable official source
+        if: github.event_name != 'push' && steps.read_source.outcome == 'failure'
+        run: |
+          echo "::warning::Fonte FIPAV non accessibile: classifica conservata senza modifiche."
+          echo "### Fonte FIPAV temporaneamente non accessibile" >> "$GITHUB_STEP_SUMMARY"
+          echo "Nessun dato pubblicato. Conservata l'ultima classifica verificata." >> "$GITHUB_STEP_SUMMARY"
       - name: Publish only verified changes
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && steps.read_source.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
