@@ -20,7 +20,7 @@ export const teams: Team[] = [
     featured: true,
     staff: [
       { name: "Ciro Alminni", role: "Primo allenatore" },
-      { name: "Mariano Pirro", role: "Secondo allenatore e scoutman" },
+      { name: "Mariano Pirrò", role: "Secondo allenatore e scoutman" },
       { name: "Simone Fioretti", role: "Preparatore atletico" },
       { name: "Chiara Lubrano", role: "Massaggiatrice sportiva" },
     ],

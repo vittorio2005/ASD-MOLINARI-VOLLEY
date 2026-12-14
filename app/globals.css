@@ -813,3 +813,23 @@ footer.footer { background: #f6f8fd; color: #182843; }
 }
 .mv21-cardFeatured { border-color: #ff78b7 !important; }
 .mvg-empty { border-color: rgba(236, 244, 255, .62) !important; }
+
+
+/* Slogan secondario sotto il titolo dell'hero */
+.hero-copy > p.hero-tagline {
+  max-width: none;
+  margin: 18px 0 0;
+  color: var(--pink);
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-weight: 800;
+  font-size: clamp(24px, 2.6vw, 36px);
+  line-height: 1;
+  letter-spacing: .08em;
+}
+.hero-copy > p.hero-tagline + p { margin-top: 20px; }
+.footer-layout strong { color: var(--blue-dark); letter-spacing: .02em; }
+
+/* Lo slogan nel footer resta visibile anche su smartphone */
+@media (max-width: 760px) {
+  .footer-layout > p { display: block; width: 100%; order: -1; }
+}

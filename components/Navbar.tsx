@@ -8,6 +8,7 @@ const links = [
   { label: "Le squadre", href: "#squadre", id: "squadre" },
   { label: "Staff", href: "#staff", id: "staff" },
   { label: "Calendario", href: "/ASD-MOLINARI-VOLLEY/calendario/", id: "calendario" },
+  { label: "News", href: "#news", id: "news" },
   { label: "Palmarès", href: "#palmares", id: "palmares" },
   { label: "Sponsor", href: "#sponsor", id: "sponsor" },
 ];
@@ -158,7 +159,9 @@ const navbarStyles = `
 }
 `;
 
-export default function Navbar() {
+// homePrefix: nelle pagine diverse dalla home (es. /news) i link con # devono puntare alla home.
+export default function Navbar({ homePrefix = "" }: { homePrefix?: string }) {
+  const hrefFor = (href: string) => (href.startsWith("#") ? `${homePrefix}${href}` : href);
   const checkboxRef = useRef<HTMLInputElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("inizio");
@@ -213,19 +216,19 @@ export default function Navbar() {
 
       <header className={`site-header mv18-header ${scrolled ? "mv18-scrolled" : ""}`}>
         <div className="container nav-inner mv18-inner">
-          <a className="brand mv18-brand" href="#inizio" onClick={closeMenu} aria-label="Facilerent Molinari Volley Napoli — Home">
+          <a className="brand mv18-brand" href={hrefFor("#inizio")} onClick={closeMenu} aria-label="Facilerent Molinari Volley Napoli — Home">
             <Image src="/ASD-MOLINARI-VOLLEY/images/LOGO_2.PNG" width={2048} height={617} alt="Facilerent Molinari Volley Napoli" className="nav-logo mv18-logo" priority />
           </a>
 
           <nav className="mv18-desktop" aria-label="Navigazione principale">
             {links.map((item) => (
-              <a key={item.id} href={item.href} className={active === item.id ? "mv18-active" : ""} aria-current={active === item.id ? "location" : undefined}>
+              <a key={item.id} href={hrefFor(item.href)} className={active === item.id ? "mv18-active" : ""} aria-current={active === item.id ? "location" : undefined}>
                 {item.label}
               </a>
             ))}
           </nav>
 
-          <a className="mv18-join" href="#contatti"><span>Unisciti a Noi</span><Arrow /></a>
+          <a className="mv18-join" href={hrefFor("#contatti")}><span>Unisciti a Noi</span><Arrow /></a>
 
           <label htmlFor="mv18-menu-checkbox" className="mv18-toggle">
             <span className="mv18-bars" aria-hidden="true"><i /><i /><i /></span>
@@ -244,13 +247,13 @@ export default function Navbar() {
         </div>
         <nav className="mv18-mobile-nav" aria-label="Navigazione smartphone">
           {links.map((item, index) => (
-            <a key={item.id} href={item.href} onClick={closeMenu} className={active === item.id ? "mv18-active" : ""}>
+            <a key={item.id} href={hrefFor(item.href)} onClick={closeMenu} className={active === item.id ? "mv18-active" : ""}>
               <span className="mv18-number">{String(index + 1).padStart(2, "0")}</span>
               <span>{item.label}</span>
               <span className="mv18-arrow" aria-hidden="true">↗</span>
             </a>
           ))}
-          <a href="#contatti" onClick={closeMenu} className="mv18-mobile-join"><span>Unisciti a Noi</span><Arrow /></a>
+          <a href={hrefFor("#contatti")} onClick={closeMenu} className="mv18-mobile-join"><span>Unisciti a Noi</span><Arrow /></a>
         </nav>
       </div>
     </div>

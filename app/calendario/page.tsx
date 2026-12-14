@@ -632,7 +632,7 @@ export default function CalendarioPage() {
       </main>
       <footer className={"mv28-footer"}>
         <div className={"mv28-wrap"}>
-          <span>© FacileRent Molinari Volley Napoli</span>
+          <span>© FacileRent Molinari Volley Napoli · <strong>INSIEME PER NAPOLI.</strong> In alto per crescere</span>
           <Link href="/">Torna alla Home ↑</Link>
         </div>
       </footer>

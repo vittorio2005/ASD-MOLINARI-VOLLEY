@@ -3,10 +3,12 @@ import Navbar from "../components/Navbar";
 import AboutSection from "../components/AboutSection";
 import TeamsSection from "../components/TeamsSection";
 import SponsorsSection from "../components/SponsorsSection";
+import NewsSection from "../components/NewsSection";
+import { SLOGAN, SLOGAN_SECONDARY, YOUTUBE_URL } from "../data/club";
 
 const staff = [
   { name: "Ciro Alminni", role: "Primo allenatore · Serie B2" },
-  { name: "Mariano Pirro", role: "Secondo allenatore e scoutman" },
+  { name: "Mariano Pirrò", role: "Secondo allenatore e scoutman" },
   { name: "Simone Fioretti", role: "Preparatore atletico" },
   { name: "Chiara Lubrano", role: "Massaggiatrice sportiva" },
   { name: "Gennaro Libraro", role: "Direttore tecnico settore giovanile" },
@@ -35,10 +37,10 @@ export default function Home() {
                 PONTICELLI · NAPOLI · PALLAVOLO FEMMINILE
               </div>
               <h1 id="hero-title">
-                UNA STORIA<br />
-                CHE CONTINUA<br />
-                <span>A CRESCERE<span className="period">.</span></span>
+                INSIEME<br />
+                <span>PER NAPOLI<span className="period">.</span></span>
               </h1>
+              <p className="hero-tagline">{SLOGAN_SECONDARY}</p>
               <p>
                 Una passione che nasce dal territorio. Una squadra che guarda avanti.
                 Dalla Serie B2 al settore giovanile, cresciamo insieme, punto dopo punto.
@@ -126,9 +128,11 @@ export default function Home() {
           </div>
         </section>
 
+        <NewsSection limit={3} index="05" />
+
         <section className="palmares section" style={{ backgroundColor: "#eff5fe", color: "#182843" }} id="palmares" aria-labelledby="palmares-title">
           <div className="container palmares-layout">
-            <div><p className="section-index">05 / IL NOSTRO PERCORSO</p><h2 id="palmares-title" className="section-title">CRESCERE.<br />VINCERE.<br /><span>ANDARE OLTRE.</span></h2></div>
+            <div><p className="section-index">06 / IL NOSTRO PERCORSO</p><h2 id="palmares-title" className="section-title">CRESCERE.<br />VINCERE.<br /><span>ANDARE OLTRE.</span></h2></div>
             <div className="palmares-content">
               <p>Nel materiale ricevuto sono indicati traguardi importanti: Coppa Campania, Supercoppa Campania e le promozioni in Serie B2 e dalla Seconda Divisione.</p>
               <div className="achievements"><span>Coppa Campania</span><span>Supercoppa Campania</span><span>Promozione in Serie B2</span><span>Promozione dalla Seconda Divisione</span></div>
@@ -139,7 +143,7 @@ export default function Home() {
 
         <section className="sponsors section" style={{ backgroundColor: "#ffffff", color: "#182843" }} id="sponsor" aria-labelledby="sponsors-title">
           <div className="container">
-            <p className="section-index">06 / CHI CREDE IN NOI</p>
+            <p className="section-index">07 / CHI CREDE IN NOI</p>
             <div className="split-heading sponsor-heading"><h2 className="section-title" id="sponsors-title">INSIEME<br /><span>PIÙ LONTANO.</span></h2><p>Dietro ogni progetto ci sono realtà che scelgono di sostenerlo e di crescere insieme.</p></div>
             <SponsorsSection />
             <p className="disclaimer">Gli altri partner e i collegamenti ufficiali saranno aggiunti dopo la conferma della società.</p>
@@ -148,13 +152,13 @@ export default function Home() {
 
         <section className="contact section" style={{ backgroundColor: "#0c285d", color: "#ffffff" }} id="contatti" aria-labelledby="contact-title">
           <div className="container contact-layout">
-            <div><p className="section-index light-index">07 / IL PROSSIMO PASSO</p><h2 id="contact-title" className="section-title light-title">IL PROSSIMO<br />PUNTO È <span>TUO.</span></h2><p>Vuoi conoscere il nostro settore giovanile o chiedere informazioni sulle attività? Scrivici e scopri il mondo Molinari.</p><div className="contact-buttons"><a href="https://wa.me/393792793341" target="_blank" rel="noopener noreferrer" className="button button-pink">Scrivici su WhatsApp <Arrow diagonal /></a><a href="mailto:Molinarivolley22@gmail.com" className="button button-glass">Invia un'email <Arrow /></a></div></div>
-            <aside className="contact-info"><div><span>DOVE SIAMO</span><strong>Ponticelli, Napoli</strong><p>PalaVesuvio<br />Via Argine Nord 927 · Ponticelli, Napoli</p></div><div><span>CONTATTI</span><a href="tel:+393792793341">+39 379 279 3341</a><a href="mailto:Molinarivolley22@gmail.com">Molinarivolley22@gmail.com</a></div></aside>
+            <div><p className="section-index light-index">08 / IL PROSSIMO PASSO</p><h2 id="contact-title" className="section-title light-title">IL PROSSIMO<br />PUNTO È <span>TUO.</span></h2><p>Vuoi conoscere il nostro settore giovanile o chiedere informazioni sulle attività? Scrivici e scopri il mondo Molinari.</p><div className="contact-buttons"><a href="https://wa.me/393792793341" target="_blank" rel="noopener noreferrer" className="button button-pink">Scrivici su WhatsApp <Arrow diagonal /></a><a href="mailto:Molinarivolley22@gmail.com" className="button button-glass">Invia un'email <Arrow /></a><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer" className="button button-glass">Canale YouTube <Arrow diagonal /></a></div></div>
+            <aside className="contact-info"><div><span>DOVE SIAMO</span><strong>Ponticelli, Napoli</strong><p>PalaVesuvio<br />Via Argine Nord 927 · Ponticelli, Napoli</p></div><div><span>CONTATTI</span><a href="tel:+393792793341">+39 379 279 3341</a><a href="mailto:Molinarivolley22@gmail.com">Molinarivolley22@gmail.com</a></div><div><span>SEGUICI</span><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer">YouTube · Facilerent Molinari Napoli</a></div></aside>
           </div>
         </section>
       </main>
 
-      <footer className="footer" style={{ backgroundColor: "#f6f8fd", color: "#182843" }}><div className="container footer-layout"><div className="footer-logo"><Image src="/ASD-MOLINARI-VOLLEY/images/LOGO_2.PNG" alt="Facilerent Molinari Napoli" width={2048} height={617} /><span>Ponticelli · Napoli</span></div><p>Una storia che continua a crescere.</p><a href="#inizio">Torna all'inizio ↑</a></div></footer>
+      <footer className="footer" style={{ backgroundColor: "#f6f8fd", color: "#182843" }}><div className="container footer-layout"><div className="footer-logo"><Image src="/ASD-MOLINARI-VOLLEY/images/LOGO_2.PNG" alt="Facilerent Molinari Napoli" width={2048} height={617} /><span>Ponticelli · Napoli</span></div><p><strong>{SLOGAN}</strong> {SLOGAN_SECONDARY.charAt(0) + SLOGAN_SECONDARY.slice(1).toLowerCase()}.</p><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer">YouTube ↗</a><a href="#inizio">Torna all'inizio ↑</a></div></footer>
     </>
   );
 }

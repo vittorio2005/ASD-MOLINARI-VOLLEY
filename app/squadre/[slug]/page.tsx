@@ -245,7 +245,7 @@ export default async function RosterPage({ params }: Props) {
           <div className="mvr24-wrap mvr24-bottom-inner"><strong>IL PROSSIMO PUNTO<br />È <span>TUO.</span></strong><Link href="/#contatti">Unisciti a Noi ↗</Link></div>
         </section>
       </main>
-      <footer className="mvr24-footer"><div className="mvr24-wrap mvr24-footer-inner"><span>© Facilerent Molinari Volley Napoli</span><Link href="/">Torna alla Home ↑</Link></div></footer>
+      <footer className="mvr24-footer"><div className="mvr24-wrap mvr24-footer-inner"><span>© Facilerent Molinari Volley Napoli · <strong>INSIEME PER NAPOLI.</strong> In alto per crescere</span><Link href="/">Torna alla Home ↑</Link></div></footer>
     </div>
   );
 }
