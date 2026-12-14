@@ -31,7 +31,6 @@ export default function Home() {
 
       <main id="inizio">
         <section className="hero" aria-labelledby="hero-title">
-          <div className="hero-grid-overlay" aria-hidden="true" />
           <div className="hero-ambient hero-ambient-pink" aria-hidden="true" />
           <div className="hero-ambient hero-ambient-blue" aria-hidden="true" />
 
@@ -79,7 +78,6 @@ export default function Home() {
                 />
               </div>
               <span className="hero-side-label" aria-hidden="true"><span className="hero-location-dot" />PONTICELLI - NAPOLI</span>
-              <span className="hero-b2" aria-hidden="true">B2</span>
               <span className="hero-corner" aria-hidden="true">SPORT · IDENTITÀ · COMUNITÀ</span>
             </div>
           </div>
