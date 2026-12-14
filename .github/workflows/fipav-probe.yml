@@ -37,6 +37,17 @@ jobs:
                 else console.log('SCRIPTS', [...raw.matchAll(/<script[^>]+src=["']([^"']+)/g)].slice(-30).map(m => m[1]));
               } catch(e) { console.log('FETCH ERROR',suffix,e.message); }
             }
+            // The public Next.js application requests this MyVolley-hosted index.
+            for (const url of [
+              'https://media.myvolley.net/robots.txt',
+              'https://media.myvolley.net/public/json/index.json'
+            ]) {
+              try {
+                const r=await fetch(url,{headers:{'Accept':'application/json,text/plain,*/*'},signal:AbortSignal.timeout(16000)});
+                const raw=await r.text();
+                console.log('MYVOLLEY GET',url,'status',r.status,'type',r.headers.get('content-type'),'bytes',raw.length,'sample',raw.slice(0,10000));
+              } catch(e) { console.log('MYVOLLEY ERROR',url,e.message); }
+            }
             const bins = ['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium'];
             const fs = require('fs');
             const executablePath = bins.find(p=>fs.existsSync(p));
