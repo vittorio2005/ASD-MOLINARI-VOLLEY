@@ -22,8 +22,6 @@ const videoStyles = String.raw`
 `;
 
 export default function ClubVideo() {
-  return () => { current = false; };
-  }, []);
   return (
     <section className="mv-video-section" id="video" aria-labelledby="mv-video-title">
       <style dangerouslySetInnerHTML={{ __html: videoStyles }} />
