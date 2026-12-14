@@ -55,6 +55,9 @@ const adminCSS = String.raw`
 .mv-editor-mediaPreview p { font-size:12px; color:#526986; line-height:1.7; margin:9px 0 0; }
 .mv-editor-cropNotice { margin-top:12px; padding:10px 12px; border-left:3px solid #f45198; background:#fff0f8; font-size:12px; line-height:1.6; color:#742d52; }
 .mv-editor-filechip { display:block; background:#e9f1fb; color:#2456a6; font-size:12px; border-radius:6px; padding:10px 12px; font-weight:700; margin-top:8px; }
+.mv-editor-formNotice { display:block; width:100%; padding:14px 16px; border-radius:8px; border:1px solid #b8cdea; background:#e9f1fb; color:#214b80; font-size:13px; font-weight:750; line-height:1.75; overflow-wrap:anywhere; }
+.mv-editor-formNotice.error { background:#fff0f2; border-color:#e4aeba; color:#8d2641; }
+.mv-editor-formNotice.success { background:#e8f7ed; border-color:#a6dac0; color:#155f35; }
 .mv-editor-check.mv-editor-cropConfirm { margin-top:12px; color:#173d79; font-weight:700; }
 .mv-editor-check input { width:auto; }
 
@@ -95,6 +98,8 @@ export default function NewsAdmin() {
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [formNotice, setFormNotice] = useState("");
+  const [formNoticeKind, setFormNoticeKind] = useState<"info" | "error" | "success">("info");
 
   useEffect(() => {
     if (!imageFile) { setCoverPreview(""); return; }
@@ -221,6 +226,7 @@ export default function NewsAdmin() {
     setSelectedId(""); setDraft(blank); setImageFile(null); setPdfFile(null);
     setCoverDetails(""); setPdfDetails(""); setExistingCover("");
     setCoverError(""); setCoverFilename("");
+    setFormNotice(""); setFormNoticeKind("info");
     setCoverCropped(false); setCropAccepted(false); setCoverBusy(false);
     setRightsConfirmed(false);
     const fileInputs = document.querySelectorAll<HTMLInputElement>(".mv-editor input[type=file]");
@@ -240,13 +246,34 @@ export default function NewsAdmin() {
     setMessage("Testo del comunicato del 4 dicembre precaricato. Aggiungi la fotografia e autorizza la pubblicazione prima di salvarlo.");
   }
 
-  async function save(event: FormEvent) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!session) return;
-    if (coverBusy) { setMessage("Completa prima l'elaborazione della copertina."); return; }
-    if (coverCropped && !cropAccepted) { setMessage("Conferma l'anteprima del ritaglio 16:9 prima di salvare."); return; }
-    if (draft.published && !rightsConfirmed) { setMessage("Conferma i diritti di pubblicazione prima di rendere visibile il comunicato."); return; }
-    setBusy(true); setMessage("");
+    setFormNotice("");
+    setFormNoticeKind("info");
+    const fail = (why: string, fieldId?: string) => {
+      setFormNotice(why);
+      setFormNoticeKind("error");
+      if (fieldId) document.getElementById(fieldId)?.focus();
+    };
+
+    // Validazione esplicita: il PDF e la foto sono OPZIONALI.
+    // Evita che la validazione HTML del browser blocchi submit senza un errore visibile.
+    if (!session) { fail("Sessione scaduta: effettua nuovamente l'accesso alla redazione."); return; }
+    if (busy) return;
+    if (draft.title.trim().length < 5) { fail("Inserisci un titolo di almeno 5 caratteri.", "mv-news-edit-title"); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date) || Number.isNaN(Date.parse(draft.date))) {
+      fail("Seleziona la data del comunicato.", "mv-news-edit-date"); return;
+    }
+    if (draft.summary.trim().length < 10) { fail("Inserisci un riassunto di almeno 10 caratteri.", "mv-news-edit-summary"); return; }
+    if (draft.body.trim().length < 20) { fail("Inserisci il testo completo (almeno 20 caratteri).", "mv-news-edit-body"); return; }
+    if (coverBusy) { fail("L'elaborazione della copertina non è ancora conclusa."); return; }
+    if (coverError) { fail("La copertina non è stata accettata: seleziona una foto valida oppure lascia il campo vuoto."); return; }
+    if (coverCropped && !cropAccepted) { fail("Conferma l'anteprima del ritaglio 16:9 prima di salvare."); return; }
+    if (draft.published && !rightsConfirmed) { fail("Per pubblicare, conferma le autorizzazioni relative ai contenuti e alle immagini."); return; }
+
+    setBusy(true);
+    setFormNotice("Salvataggio del comunicato in corso…");
+    setFormNoticeKind("info");
     try {
       const existing = posts.find(post => post.id === selectedId);
       const input: NewsInput = {
@@ -254,14 +281,22 @@ export default function NewsAdmin() {
         summary: draft.summary.trim(), body: draft.body.trim(), category: draft.category.trim(),
         published_at: draft.date, published: false,
       };
-      // Prima salva in BOZZA: non mostra mai un record incompleto durante gli upload.
+      // Prima salva in bozza, poi carica gli allegati, infine pubblica.
       const saved = await saveNewsPost(input, session, selectedId || undefined);
       const media: { image_path?: string; attachment_path?: string } = {};
-      if (imageFile) media.image_path = await uploadNewsFile(imageFile, saved.id, session);
-      if (pdfFile) media.attachment_path = await uploadNewsFile(pdfFile, saved.id, session);
+      if (imageFile) {
+        setFormNotice("Caricamento della copertina su Supabase…");
+        media.image_path = await uploadNewsFile(imageFile, saved.id, session);
+      }
+      if (pdfFile) {
+        setFormNotice("Caricamento del PDF su Supabase…");
+        media.attachment_path = await uploadNewsFile(pdfFile, saved.id, session);
+      }
       if (Object.keys(media).length) await setNewsAssets(saved.id, media, session);
-      if (draft.published) await saveNewsPost({ ...input, published: true }, session, saved.id);
-      // File precedenti non piu' collegati vengono eliminati solo dopo l'aggiornamento.
+      if (draft.published) {
+        setFormNotice("Pubblicazione del comunicato…");
+        await saveNewsPost({ ...input, published: true }, session, saved.id);
+      }
       if (existing?.image_path && media.image_path && existing.image_path !== media.image_path) {
         await removeNewsFile(existing.image_path, session).catch(() => {});
       }
@@ -269,9 +304,12 @@ export default function NewsAdmin() {
         await removeNewsFile(existing.attachment_path, session).catch(() => {});
       }
       await reload(session); reset();
-      setMessage(draft.published ? "Comunicato pubblicato correttamente." : "Comunicato salvato in bozza privata.");
+      setFormNotice(draft.published ? "Comunicato pubblicato correttamente! È visibile nell'archivio News." : "Comunicato salvato correttamente come bozza privata.");
+      setFormNoticeKind("success");
     } catch (error) {
-      setMessage("Operazione non completata: " + (error instanceof Error ? error.message : "riprova. La bozza resta privata."));
+      const details = error instanceof Error ? error.message : "Errore sconosciuto.";
+      setFormNotice("Salvataggio non riuscito: " + details + " Non è necessario caricare un PDF per pubblicare.");
+      setFormNoticeKind("error");
     } finally { setBusy(false); }
   }
 
@@ -342,12 +380,12 @@ export default function NewsAdmin() {
             </div>
             <section id="mv-editor-form" className="mv-editor-panel">
               <h2>{selectedId ? "MODIFICA COMUNICATO" : "NUOVO COMUNICATO"}</h2>
-              <form className="mv-editor-grid" onSubmit={save}>
-                <label className="mv-editor-field mv-editor-wide">Titolo<input maxLength={180} required value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
-                <label className="mv-editor-field">Data del comunicato<input type="date" required value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value })} /></label>
+              <form className="mv-editor-grid" noValidate onSubmit={save}>
+                <label className="mv-editor-field mv-editor-wide">Titolo<input id="mv-news-edit-title" maxLength={180} required value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
+                <label className="mv-editor-field">Data del comunicato<input id="mv-news-edit-date" type="date" required value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value })} /></label>
                 <label className="mv-editor-field">Categoria<select value={draft.category} onChange={e => setDraft({ ...draft, category: e.target.value })}><option>SERIE B2</option><option>SETTORE GIOVANILE</option><option>SOCIETÀ</option><option>COMUNICATO</option><option>EVENTI</option><option>SPONSOR</option></select></label>
-                <label className="mv-editor-field mv-editor-wide">Riassunto / anteprima<textarea maxLength={700} required value={draft.summary} onChange={e => setDraft({ ...draft, summary: e.target.value })} style={{ minHeight: 95 }} /></label>
-                <label className="mv-editor-field mv-editor-wide">Testo integrale<textarea required minLength={20} maxLength={20000} value={draft.body} onChange={e => setDraft({ ...draft, body: e.target.value })} style={{ minHeight: 280 }} placeholder="Separa i paragrafi con una riga vuota." /></label>
+                <label className="mv-editor-field mv-editor-wide">Riassunto / anteprima<textarea id="mv-news-edit-summary" maxLength={700} required value={draft.summary} onChange={e => setDraft({ ...draft, summary: e.target.value })} style={{ minHeight: 95 }} /></label>
+                <label className="mv-editor-field mv-editor-wide">Testo integrale<textarea id="mv-news-edit-body" required minLength={20} maxLength={20000} value={draft.body} onChange={e => setDraft({ ...draft, body: e.target.value })} style={{ minHeight: 280 }} placeholder="Separa i paragrafi con una riga vuota." /></label>
                 <label className="mv-editor-field mv-editor-wide">
                   Copertina del comunicato
                   <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={chooseCover} disabled={busy || coverBusy} aria-describedby="mv-editor-coverGuide mv-editor-coverFeedback" />
@@ -387,7 +425,7 @@ export default function NewsAdmin() {
                 </div>
                 <label className="mv-editor-field mv-editor-wide">
                   Allegato del comunicato (PDF facoltativo)
-                  <input type="file" accept="application/pdf,.pdf" onChange={choosePdf} disabled={busy} />
+                  <input type="file" accept="application/pdf,.pdf" required={false} onChange={choosePdf} disabled={busy} />
                   <span className="mv-editor-filehint">Massimo 25 MB. Il PDF è conservato in uno spazio privato e reso accessibile soltanto quando il comunicato è pubblicato.</span>
                   {pdfDetails ? <span className="mv-editor-filechip">{pdfDetails}</span> : null}
                   {selectedId && posts.find(post => post.id === selectedId)?.attachment_path && !pdfFile ? <span className="mv-editor-filehint">PDF già associato al comunicato. Seleziona un nuovo file solo per sostituirlo.</span> : null}
@@ -398,6 +436,11 @@ export default function NewsAdmin() {
                   <button type="submit" className="mv-editor-btn" disabled={busy || coverBusy}>{busy || coverBusy ? "Elaborazione…" : draft.published ? "Pubblica comunicato" : "Salva bozza"}</button>
                   <button type="button" className="mv-editor-btn secondary" onClick={reset} disabled={busy}>Annulla</button>
                 </div>
+                {formNotice ? (
+                  <div className={"mv-editor-formNotice " + formNoticeKind + " mv-editor-wide"} role={formNoticeKind === "error" ? "alert" : "status"} aria-live="polite">
+                    {formNotice}
+                  </div>
+                ) : null}
               </form>
               <p className="mv-editor-help">Gli allegati sono conservati in un bucket privato. Gli utenti del sito possono ottenere collegamenti temporanei ai file soltanto quando il comunicato è pubblicato.</p>
             </section>
