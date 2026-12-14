@@ -2,9 +2,9 @@
  * Vincoli editoriale per le copertine dei comunicati.
  * Verifica sul browser prima dell'upload; il bucket Supabase impone MIME e peso.
  */
-export const NEWS_COVER_MAX_INPUT = 5 * 1024 * 1024;
+export const NEWS_COVER_MAX_INPUT = 20 * 1024 * 1024;
 export const NEWS_COVER_MAX_OUTPUT = 2 * 1024 * 1024;
-export const NEWS_PDF_MAX_BYTES = 10 * 1024 * 1024;
+export const NEWS_PDF_MAX_BYTES = 25 * 1024 * 1024;
 export const NEWS_COVER_RATIO = 16 / 9;
 export const NEWS_COVER_WIDTH = 1600;
 export const NEWS_COVER_HEIGHT = 900;
@@ -35,7 +35,7 @@ export async function prepareNewsCover(source: File): Promise<PreparedNewsCover>
     throw new Error("Formato non riconosciuto: scegli un file JPG/JPEG, PNG oppure WebP.");
   }
   if (source.size < 1 || source.size > NEWS_COVER_MAX_INPUT) {
-    throw new Error("La copertina originale deve essere inferiore a 5 MB.");
+    throw new Error("La copertina originale non può superare 20 MB.");
   }
   // Alcuni browser non supportano createImageBitmap per certi JPEG: fallback a Image().
   // Il JPEG deve comunque essere decodificabile, non basta l'estensione corretta.
@@ -110,7 +110,7 @@ export function validateNewsPdf(file: File): void {
     throw new Error("L'allegato deve essere in formato PDF.");
   }
   if (file.size < 1 || file.size > NEWS_PDF_MAX_BYTES) {
-    throw new Error("Il PDF deve essere inferiore a 10 MB.");
+    throw new Error("Il PDF non può superare 25 MB.");
   }
 }
 

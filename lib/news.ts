@@ -1,6 +1,7 @@
 import type { GallerySession } from "./gallery";
 import { galleryConfigured, gallerySessionHasMfa } from "./gallery";
 import type { NewsItem } from "../data/news";
+import { NEWS_COVER_MAX_OUTPUT, NEWS_PDF_MAX_BYTES } from "./newsMedia";
 
 // Il sito pubblico usa soltanto la chiave anon/publishable. NIENTE service_role nel browser.
 // La pubblicazione e gli upload sono autorizzati dalle policy RLS di Supabase.
@@ -98,8 +99,8 @@ export async function uploadNewsFile(file: File, id: string, session: GallerySes
   const image = file.type === "image/webp" || file.type === "image/jpeg";
   const pdf = file.type === "application/pdf";
   if (!image && !pdf) throw new Error("Carica soltanto immagini JPG/WebP oppure PDF.");
-  const maxBytes = pdf ? 10 * 1024 * 1024 : 5 * 1024 * 1024;
-  if (file.size > maxBytes) throw new Error(pdf ? "Il PDF supera 10 MB." : "L'immagine supera 5 MB.");
+  const maxBytes = pdf ? NEWS_PDF_MAX_BYTES : NEWS_COVER_MAX_OUTPUT;
+  if (file.size < 1 || file.size > maxBytes) throw new Error(pdf ? "Il PDF non può superare 25 MB." : "La copertina ottimizzata non può superare 2 MB.");
   const ext = pdf ? "pdf" : file.type === "image/webp" ? "webp" : "jpg";
   const path = id + "/" + crypto.randomUUID() + "." + ext;
   await request<unknown>("/storage/v1/object/" + bucket + "/" + storagePath(path), {

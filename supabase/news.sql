@@ -63,16 +63,16 @@ create policy "news editors delete"
 on public.news_posts for delete to authenticated
 using ((select public.is_content_editor_mfa()));
 
--- Bucket PRIVATO: gli upload in bozza NON hanno URL pubblico.
+-- Bucket PRIVATO con limite 25 MiB: gli upload in bozza NON hanno URL pubblico.
 -- Anche con un URL noto, il file richiede autorizzazione o un link firmato.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
-  'molinari-news', 'molinari-news', false, 10485760,
+  'molinari-news', 'molinari-news', false, 26214400,
   array['image/jpeg','image/webp','application/pdf']
 )
 on conflict (id) do update set
   public = false,
-  file_size_limit = 10485760,
+  file_size_limit = 26214400,
   allowed_mime_types = array['image/jpeg','image/webp','application/pdf'];
 
 drop policy if exists "news storage read approved" on storage.objects;

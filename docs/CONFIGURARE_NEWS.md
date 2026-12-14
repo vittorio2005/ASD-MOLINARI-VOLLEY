@@ -48,8 +48,8 @@ rimozione di un comunicato non revoca automaticamente i link gia' emessi.
 Per materiali altamente riservati, evitare il caricamento fino all'autorizzazione.
 
 File ammessi dalla redazione:
-- JPG, PNG e WebP originali, massimo 5 MB. Salvataggio copertine in WebP fino a 2 MB.
-- PDF, massimo 10 MB.
+- JPG, PNG e WebP originali, massimo 20 MB. Salvataggio copertine in WebP fino a 2 MB.
+- PDF, massimo 25 MB.
 - Non caricare file DOCX contenenti dati personali non autorizzati.
 
 La verifica delle liberatorie e' un processo della societa', non un automatismo
@@ -90,10 +90,10 @@ Il form di `/admin/news/` controlla e mostra prima dell'invio:
 
 | Materiale | Limite | Controllo |
 | --- | --- | --- |
-| Copertina JPG, PNG, WebP | max 5 MB originale | minimo dopo ritaglio 960 x 540 |
+| Copertina JPG, PNG, WebP | max 20 MB originale | minimo dopo ritaglio 960 x 540 |
 | Copertina ottimizzata | max 2 MB | conversione WebP e ritaglio centrale 16:9 |
 | Dimensione consigliata | 1600 x 900 | anteprima reale prima del salvataggio |
-| PDF allegato | max 10 MB | verifiche MIME e dimensione |
+| PDF allegato | max 25 MB | verifiche MIME e dimensione |
 
 La foto scelta viene ritagliata al centro a 16:9 e convertita in WebP.
 Quando il ritaglio modifica significativamente la composizione, l'operatore deve
@@ -140,3 +140,17 @@ all'elenco Supabase quando la configurazione e' attiva.
 Prima di attivare i Secrets, importare in Supabase il comunicato ufficiale
 del 4 dicembre 2026 oppure prepararsi a vederlo scomparire temporaneamente
 dalla lista pubblica.
+
+## Limite Storage aggiornato
+
+Il limite del bucket Supabase `molinari-news` deve essere impostato a **25 MiB**
+(`26214400` byte), con visibilita' **privata**. La copertina originale viene
+letta e ottimizzata nel browser (max 20 MiB in ingresso, max 2 MiB per il file WebP
+caricato). Il PDF viene caricato come file originale (max 25 MiB).
+
+Controllare anche il limite globale Supabase Storage, che non puo' essere
+inferiore a 25 MiB. L'upload diretto standard di file oltre 6 MiB e' supportato
+ma meno affidabile: per connessioni instabili considerare upload TUS riprendibile.
+
+La galleria fotografica usa il proprio bucket `molinari-gallery` e conserva
+limiti separati.

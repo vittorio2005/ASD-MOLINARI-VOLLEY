@@ -351,7 +351,7 @@ export default function NewsAdmin() {
                 <label className="mv-editor-field mv-editor-wide">
                   Copertina del comunicato
                   <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={chooseCover} disabled={busy || coverBusy} aria-describedby="mv-editor-coverGuide mv-editor-coverFeedback" />
-                  <span className="mv-editor-filehint" id="mv-editor-coverGuide">JPG/JPEG, PNG o WebP · massimo 5 MB originale · consigliato 1600 × 900 px (16:9), minimo effettivo 960 × 540 px. Ritaglio centrale e conversione WebP automatica, massimo 2 MB.</span>
+                  <span className="mv-editor-filehint" id="mv-editor-coverGuide">JPG/JPEG, PNG o WebP · massimo 20 MB originale · consigliato 1600 × 900 px (16:9), minimo effettivo 960 × 540 px. Ritaglio centrale e conversione WebP automatica, massimo 2 MB.</span>
                 </label>
                 <div id="mv-editor-coverFeedback" className="mv-editor-wide" aria-live="polite">
                   {coverBusy ? (
@@ -388,7 +388,7 @@ export default function NewsAdmin() {
                 <label className="mv-editor-field mv-editor-wide">
                   Allegato del comunicato (PDF facoltativo)
                   <input type="file" accept="application/pdf,.pdf" onChange={choosePdf} disabled={busy} />
-                  <span className="mv-editor-filehint">Massimo 10 MB. Il PDF è conservato in uno spazio privato e reso accessibile soltanto quando il comunicato è pubblicato.</span>
+                  <span className="mv-editor-filehint">Massimo 25 MB. Il PDF è conservato in uno spazio privato e reso accessibile soltanto quando il comunicato è pubblicato.</span>
                   {pdfDetails ? <span className="mv-editor-filechip">{pdfDetails}</span> : null}
                   {selectedId && posts.find(post => post.id === selectedId)?.attachment_path && !pdfFile ? <span className="mv-editor-filehint">PDF già associato al comunicato. Seleziona un nuovo file solo per sostituirlo.</span> : null}
                 </label>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { offlineNews, newsDate, type NewsItem } from "../data/news";
 import { asNewsItem, listNewsPosts, newsConfigured, signedNewsFile } from "../lib/news";
 import { galleryBasePath } from "../lib/gallery";
+import { NEWS_PDF_MAX_BYTES } from "../lib/newsMedia";
 
 // Stili isolati, compatibili con l'export statico e con la configurazione CSS attuale.
 const newsCSS = String.raw`
@@ -120,7 +121,7 @@ function NewsShare({ item }: { item: NewsItem }) {
       .then(async response => {
         if (!response.ok) throw new Error("Impossibile scaricare il PDF.");
         const blob = await response.blob();
-        if (blob.size > 10 * 1024 * 1024) throw new Error("Il PDF supera 10 MB.");
+        if (blob.size > NEWS_PDF_MAX_BYTES) throw new Error("Il PDF supera 25 MB.");
         return new File([blob], "comunicato-" + item.slug + ".pdf", { type: "application/pdf" });
       })
       .then(file => { if (active) setPdfFile(file); })
