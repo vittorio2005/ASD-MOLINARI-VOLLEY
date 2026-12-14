@@ -97,12 +97,37 @@ function NewsCard({ item }: { item: NewsItem }) {
 function NewsShare({ item }: { item: NewsItem }) {
   const [url, setUrl] = useState("");
   const [message, setMessage] = useState("");
-  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [pdfPreparing, setPdfPreparing] = useState(false);
 
   useEffect(() => {
     const path = galleryBasePath + "/news/?slug=" + encodeURIComponent(item.slug);
     setUrl(new URL(path, window.location.origin).href);
   }, [item.slug]);
+
+  useEffect(() => {
+    let active = true;
+    setPdfFile(null);
+    setPdfPreparing(false);
+    if (!item.pdf_path || typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
+      return;
+    }
+    // Prefetch: il file deve essere pronto PRIMA del click. La Web Share API richiede
+    // attivazione utente; non si deve attendere una fetch prima di chiamare share().
+    setPdfPreparing(true);
+    signedNewsFile(item.pdf_path)
+      .then(url => fetch(url))
+      .then(async response => {
+        if (!response.ok) throw new Error("Impossibile scaricare il PDF.");
+        const blob = await response.blob();
+        if (blob.size > 10 * 1024 * 1024) throw new Error("Il PDF supera 10 MB.");
+        return new File([blob], "comunicato-" + item.slug + ".pdf", { type: "application/pdf" });
+      })
+      .then(file => { if (active) setPdfFile(file); })
+      .catch(() => { if (active) setPdfFile(null); })
+      .finally(() => { if (active) setPdfPreparing(false); });
+    return () => { active = false; };
+  }, [item.pdf_path, item.slug]);
 
   const text = item.title + " | FacileRent Molinari Volley Napoli";
   const whatsappUrl = "https://wa.me/?text=" + encodeURIComponent(text + "\n" + url);
@@ -135,31 +160,28 @@ function NewsShare({ item }: { item: NewsItem }) {
     }
   }
 
-  async function shareActualPdf() {
-    if (!item.pdf_path || pdfBusy) return;
+  function shareActualPdf() {
+    if (!item.pdf_path) return;
     if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
-      setMessage("Il dispositivo non supporta l'invio diretto di PDF. Apri il PDF e allegalo a WhatsApp o email, oppure condividi il link dell'articolo.");
+      setMessage("Questo dispositivo non permette di inviare direttamente i PDF. Apri il documento e allegalo manualmente a WhatsApp o email, oppure condividi il link dell'articolo.");
       return;
     }
-    setPdfBusy(true);
+    if (!pdfFile || pdfPreparing) {
+      setMessage("Il PDF non e' pronto per la condivisione. Apri il documento e allegalo manualmente, oppure condividi il link dell'articolo.");
+      return;
+    }
+    if (!navigator.canShare({ files: [pdfFile] })) {
+      setMessage("Questa app non supporta l'invio di PDF. Apri il documento per allegarlo manualmente o condividi il link dell'articolo.");
+      return;
+    }
     setMessage("");
-    try {
-      const signed = await signedNewsFile(item.pdf_path);
-      const response = await fetch(signed);
-      if (!response.ok) throw new Error("Impossibile scaricare il PDF.");
-      const blob = await response.blob();
-      if (blob.size > 10 * 1024 * 1024) throw new Error("Il PDF supera 10 MB.");
-      const file = new File([blob], "comunicato-" + item.slug + ".pdf", { type: "application/pdf" });
-      if (!navigator.canShare({ files: [file] })) {
-        setMessage("La tua app non supporta la condivisione di file PDF. Apri il PDF per allegarlo manualmente o invia il link dell'articolo.");
-        return;
-      }
-      await navigator.share({ title: item.title, files: [file] });
-      setMessage("File PDF condiviso.");
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return;
-      setMessage(error instanceof Error ? error.message + " Puoi condividere il link permanente qui sopra." : "Condivisione PDF non riuscita.");
-    } finally { setPdfBusy(false); }
+    // Chiamata SINCRONA da onClick: mantiene la user activation richiesta dal browser.
+    navigator.share({ title: item.title, files: [pdfFile] })
+      .then(() => setMessage("File PDF condiviso."))
+      .catch(error => {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setMessage("Condivisione del file non riuscita. Puoi usare il PDF allegato o inviare il link permanente.");
+      });
   }
 
   return (
@@ -174,8 +196,8 @@ function NewsShare({ item }: { item: NewsItem }) {
       </div>
       {item.pdf_path ? (
         <div className="mv-news-pdfActions">
-          <button type="button" className="mv-news-shareButton" onClick={shareActualPdf} disabled={pdfBusy}>
-            {pdfBusy ? "Preparazione PDF…" : "Condividi il PDF come file"}
+          <button type="button" className="mv-news-shareButton" onClick={shareActualPdf} disabled={pdfPreparing}>
+            {pdfPreparing ? "Preparazione PDF…" : "Condividi il PDF come file"}
           </button>
         </div>
       ) : null}
