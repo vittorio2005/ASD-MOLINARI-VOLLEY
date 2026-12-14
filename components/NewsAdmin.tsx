@@ -7,7 +7,6 @@ import {
   getAuthorizedGallerySession, getGalleryMfaFactors, loginGallery, rememberGallerySession,
   verifyGalleryMfa, type GalleryMfaEnrollment, type GallerySession, type GalleryMfaFactor,
 } from "../lib/gallery";
-import { officialRelease } from "../data/news";
 import {
   deleteNewsPost, downloadNewsDraftCover, listNewsPosts, removeNewsFile, saveNewsPost,
   setNewsAssets, uploadNewsFile, type NewsInput, type NewsRecord,
@@ -271,21 +270,6 @@ export default function NewsAdmin() {
     const fileInputs = document.querySelectorAll<HTMLInputElement>(".mv-editor input[type=file]");
     fileInputs.forEach(input => { input.value = ""; });
   }
-  function importProvidedRelease() {
-    setSelectedId("");
-    setDraft({
-      title: officialRelease.title, summary: officialRelease.excerpt,
-      category: officialRelease.category, date: officialRelease.date,
-      body: officialRelease.body,
-    });
-    setImageFile(null); setPdfFile(null); setCoverDetails(""); setPdfDetails("");
-    setCoverError(""); setCoverFilename("");
-    setExistingCover(""); setExistingCoverError(""); setExistingCoverLoading(false);
-    setCoverCropped(false); setCropAccepted(false);
-    setRightsConfirmed(false);
-    setMessage("Testo del comunicato del 4 dicembre precaricato. Aggiungi la fotografia e autorizza la pubblicazione prima di salvarlo.");
-  }
-
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // L'azione dipende ESCLUSIVAMENTE dal pulsante cliccato: nessuna spunta ambigua.
@@ -431,7 +415,6 @@ export default function NewsAdmin() {
           <>
             <div className="mv-editor-controls">
               <button type="button" className="mv-editor-btn secondary" onClick={reset}>Nuovo comunicato</button>
-              <button type="button" className="mv-editor-btn secondary" onClick={importProvidedRelease}>Precompila comunicato Dakaj</button>
               <a href={galleryBasePath + "/news/"}>Visualizza archivio ↗</a>
               <button type="button" className="mv-editor-btn danger" onClick={logout}>Esci</button>
             </div>
