@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  categories, CLUB_NAME, MATCHES_LAST_CHECK, matches, standingsLinks,
+  byeRounds, categories, CLUB_NAME, MATCHES_LAST_CHECK, matches, standingsLinks,
   type CategoryId, type VolleyMatch,
 } from "../../data/matches";
 
@@ -108,6 +108,7 @@ const calendarCSS = String.raw`
 .mv28-primaryLink { display:inline-flex; padding:13px 18px; color:#fff; background:var(--vblue); font-size:12px; font-weight:800; border-radius:7px; }
 .mv28-primaryLink:hover { background:#173e83; }
 .mv28-mutedInfo { display:block; font-size:12px; color:#73819a; }
+.mv28-byeNote { margin: 20px 0 0; color: #536887; font-size: 12px; line-height: 1.8; }
 .mv28-dataFooter { margin-top:17px; display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; color:#78859b; font-size:11px; line-height:1.6; }
 .mv28-dataFooter strong { color:#4b607d; }
 .mv28-dataFooter a { color:var(--vblue); font-weight:800; }
@@ -261,6 +262,7 @@ const calendarCSS = String.raw`
 .mv28-heroAsideInteractive .mv28-heroCurrent { font-size:clamp(60px,7vw,105px); white-space:nowrap; }
 .mv28-heroAsideInteractive .mv28-heroCurrentLong { font-size:clamp(39px,4vw,57px); letter-spacing:-.025em; }
 .mv28-heroAsideInteractive .mv28-heroHint { margin-top:17px; padding:8px 12px; border:1px solid rgba(255,255,255,.48); background:rgba(255,255,255,.13); border-radius:7px; color:#fff; font-size:10px; font-weight:900; letter-spacing:.09em; }
+.mv28-heroHintShort { display:none; }
 .mv28-heroAsideInteractive .mv28-heroSelect { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; z-index:1; }
 .mv28-heroAsideInteractive .mv28-heroSelect:focus-visible { outline:0; }
 .mv28-heroAsideInteractive .mv28-heroSelect option { color:#142d5b; background:#fff; }
@@ -271,11 +273,50 @@ const calendarCSS = String.raw`
  .mv28-heroAsideInteractive .mv28-heroCurrentLong { font-size:42px; }
 }
 @media(max-width:640px){
- .mv28-heroAsideInteractive .mv28-heroCurrent { font-size:56px; }
- .mv28-heroAsideInteractive .mv28-heroCurrentLong { font-size:36px; }
- .mv28-heroAsideInteractive .mv28-heroHint { margin-top:0; margin-left:auto; font-size:9px; white-space:nowrap; }
- .mv28-heroAsideInteractive p { flex:1; }
- .mv28-contentSection { scroll-margin-top:78px; }
+  /* Valore selezionato e pulsante sempre visibili, senza etichette ripetute. */
+  .mv28-heroAsideInteractive {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    gap:10px 12px;
+    min-height:0;
+    padding:19px 18px;
+    text-align:left;
+    border-radius:12px;
+  }
+  .mv28-heroAsideInteractive > span:first-child {
+    display:block;
+    grid-column:1/-1;
+    font-size:10px;
+  }
+  .mv28-heroAsideInteractive .mv28-heroCurrent {
+    grid-column:1;
+    min-width:0;
+    margin:0;
+    font-size:clamp(40px,11vw,56px);
+    line-height:1;
+  }
+  .mv28-heroAsideInteractive .mv28-heroCurrentLong {
+    font-size:clamp(30px,8vw,40px);
+  }
+  .mv28-heroAsideInteractive > .mv28-heroHint {
+    display:inline-flex;
+    grid-column:2;
+    align-items:center;
+    justify-self:end;
+    margin:0;
+    padding:10px 12px;
+    font-size:10px;
+    white-space:nowrap;
+  }
+  .mv28-heroAsideInteractive p {
+    grid-column:1/-1;
+    margin:0;
+    font-size:10px;
+  }
+  .mv28-heroHintFull { display:none; }
+  .mv28-heroHintShort { display:inline; }
+  .mv28-contentSection { scroll-margin-top:78px; }
 }
 
 `;
@@ -302,32 +343,30 @@ const CATEGORY_SHORT: Record<CategoryId, string> = {
 
 
 /**
- * SERIE B2 - GIRONE I, stagione 2026/2027.
- * Fotografia della graduatoria DOPO LA 2ª GIORNATA (26/10/2026).
- * Fonte: riepilogo FIPAV Girone I pubblicato sul sito della Polisportiva Orsa Capurso;
- * verifica incrociata punti: FIPAV Puglia Magazine del 26/10/2026.
- * ATTENZIONE: non comprende le gare del 31/10/2026. Aggiornare TUTTE le righe
- * e la data insieme, non ricalcolare la graduatoria dalle sole gare Molinari.
+ * Classifica Serie B2 femminile · Girone I, dopo la 7ª giornata (29/11/2026).
+ * Verifica 4/12/2026: classifica FIPAV riportata dal portale OrsaCuti Volley.
+ * Non è una classifica in tempo reale. Ordine coerente con la graduatoria pubblicata
+ * (a parità di punti, prevalgono i criteri federali e non l'ordine alfabetico).
+ * Fonte: https://www.orsacapurso.it/pagina-resp.aspx?BoxOrigin=96188&PId=43258&PersonaId=252936
  */
-const STANDINGS_DATE = "26 ottobre 2026";
-const STANDINGS_ROUND = "2ª giornata";
+const STANDINGS_DATE = "30 novembre 2026";
+const STANDINGS_ROUND = "7ª giornata";
 const STANDINGS_SOURCE = "https://www.orsacapurso.it/pagina-resp.aspx?BoxOrigin=96188&PId=43258&PersonaId=252936";
 const STANDINGS_TEAMS = [
-  { name: "Nexum Soverato",                  played: 2, won: 2, lost: 0, sf: 6, sa: 1, points: 6 },
-  { name: "Santoro Creative Hub Salerno",    played: 2, won: 2, lost: 0, sf: 6, sa: 1, points: 6 },
-  { name: "Cuccvolley Meta di Sorrento",     played: 2, won: 2, lost: 0, sf: 6, sa: 3, points: 5 },
-  { name: "Labruna Monopoli",                played: 1, won: 1, lost: 0, sf: 3, sa: 0, points: 3 },
-  { name: "Eurimpianti Oria",                played: 2, won: 1, lost: 1, sf: 4, sa: 3, points: 3 },
-  { name: "Leo Constructions Monteroni",    played: 2, won: 1, lost: 1, sf: 4, sa: 4, points: 3 },
-  { name: "Orsacuti Volley Capurso",         played: 2, won: 1, lost: 1, sf: 3, sa: 3, points: 3 },
-  { name: "FacileRent Molinari Napoli",      played: 2, won: 1, lost: 1, sf: 3, sa: 3, points: 3, molinari: true },
-  { name: "Academy Volley Gioia",           played: 2, won: 1, lost: 1, sf: 4, sa: 5, points: 2 },
-  { name: "Pallavolo Rossano",               played: 2, won: 0, lost: 2, sf: 4, sa: 6, points: 2 },
-  { name: "Enzo FLV Cerignola",             played: 1, won: 0, lost: 1, sf: 1, sa: 3, points: 0 },
-  { name: "Villa Sorriso Volley San Lucido", played: 2, won: 0, lost: 2, sf: 0, sa: 6, points: 0 },
-  { name: "Lavinia Group Volley Trani",     played: 2, won: 0, lost: 2, sf: 0, sa: 6, points: 0 },
+  { name: "SantoroCreativeHub Salerno", played: 7, won: 7, lost: 0, sf: 21, sa: 8, points: 18 },
+  { name: "Nexum Soverato", played: 7, won: 6, lost: 1, sf: 20, sa: 8, points: 18 },
+  { name: "Orsacuti Volley Capurso", played: 7, won: 6, lost: 1, sf: 18, sa: 7, points: 17 },
+  { name: "Enzo FLV Cerignola", played: 6, won: 4, lost: 2, sf: 13, sa: 7, points: 12 },
+  { name: "Eurimpianti Oria", played: 6, won: 3, lost: 3, sf: 13, sa: 10, points: 10 },
+  { name: "AS Labruna Monopoli", played: 6, won: 3, lost: 3, sf: 11, sa: 9, points: 9 },
+  { name: "Academy Volley Gioia", played: 6, won: 3, lost: 3, sf: 11, sa: 11, points: 8 },
+  { name: "Cuccvolley Meta di Sorrento", played: 7, won: 2, lost: 5, sf: 11, sa: 18, points: 7 },
+  { name: "FacileRent Molinari Napoli", played: 6, won: 2, lost: 4, sf: 9, sa: 14, points: 6, molinari: true },
+  { name: "Leo Constructions Monteroni", played: 6, won: 2, lost: 4, sf: 9, sa: 15, points: 6 },
+  { name: "Lavinia Group Volley Trani", played: 7, won: 2, lost: 5, sf: 8, sa: 16, points: 6 },
+  { name: "Pallavolo Rossano ASD", played: 6, won: 1, lost: 5, sf: 10, sa: 16, points: 6 },
+  { name: "Villa Sorriso Pall. S. Lucido", played: 7, won: 1, lost: 6, sf: 5, sa: 20, points: 3 },
 ] as const;
-
 
 const italianDate = new Intl.DateTimeFormat("it-IT", {
   timeZone: "Europe/Rome",
@@ -459,7 +498,7 @@ function MatchesSection({ mode = "full", category, setCategory, tab, setTab }: P
               <div>
                 <span className="mv28-miniEyebrow">SERIE B2 FEMMINILE · GIRONE I</span>
                 <h2>LA CLASSIFICA<span></span></h2>
-                <p>Stagione 2026/27 · situazione alla {STANDINGS_ROUND}, rilevata il <strong>{STANDINGS_DATE}</strong>.</p>
+                <p>Stagione 2026/27 · situazione dopo la {STANDINGS_ROUND}, secondo il file FIPAV ricevuto il <strong>{STANDINGS_DATE}</strong>.</p>
               </div>
               <a className="mv28-rankingSource" href={STANDINGS_SOURCE} target="_blank" rel="noopener noreferrer">Vedi fonte ↗</a>
             </div>
@@ -527,9 +566,17 @@ function MatchesSection({ mode = "full", category, setCategory, tab, setTab }: P
         </div>
       )}
 
+      {(category === "serie-b2" || category === "all") && (
+        <p className="mv28-byeNote">
+          Turni di riposo Serie B2: {byeRounds.map((bye, index) => (
+            <span key={bye.round}>{index > 0 ? " · " : ""}{bye.round}ª giornata ({italianDate.format(parseDay(bye.date))})</span>
+          ))}. Non sono gare.
+        </p>
+      )}
+
       <div className={"mv28-dataFooter"}>
         <span><span className={"mv28-liveDot"} aria-hidden="true" /> Dati verificati fino al <strong>{MATCHES_LAST_CHECK}</strong> · aggiornamento manuale, non in tempo reale.</span>
-        <a href="https://volleynetworkitalia.it/squadra.php?team=2921" target="_blank" rel="noopener noreferrer">Volley Network Italia ↗</a>
+        <a href="https://www.federvolley.it/serie-b2-femminile-calendario" target="_blank" rel="noopener noreferrer">Calendario FIPAV ↗</a>
       </div>
     </section>
   );
@@ -588,8 +635,14 @@ export default function CalendarioPage() {
               <label className="mv28-heroAside mv28-heroAsideInteractive" aria-label="Seleziona la squadra per vedere il calendario">
                 <span>SCEGLI LA SQUADRA</span>
                 <strong className={`mv28-heroCurrent ${categoryAbbr.length > 3 ? "mv28-heroCurrentLong" : ""}`}>{categoryAbbr}</strong>
-                <p>{categoryLabel.toUpperCase()}{category === "serie-b2" ? <><br />GIRONE I</> : null}</p>
-                <span className="mv28-heroHint">CAMBIA SQUADRA ⌄</span>
+                {category === "all" ? null : (
+                  <p>{category === "serie-b2" ? <>FEMMINILE<br />GIRONE I</> : categoryLabel.toUpperCase()}</p>
+                )}
+                <span className="mv28-heroHint">
+                  <span className="mv28-heroHintFull">CAMBIA SQUADRA</span>
+                  <span className="mv28-heroHintShort">CAMBIA</span>
+                  <span aria-hidden="true">⌄</span>
+                </span>
                 <select
                   className="mv28-heroSelect"
                   aria-label="Scegli la squadra per visualizzare le sue gare"

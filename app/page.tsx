@@ -4,7 +4,10 @@ import AboutSection from "../components/AboutSection";
 import TeamsSection from "../components/TeamsSection";
 import SponsorsSection from "../components/SponsorsSection";
 import NewsSection from "../components/NewsSection";
-import { SLOGAN, SLOGAN_SECONDARY, YOUTUBE_URL } from "../data/club";
+import FirstTeamSpotlight from "../components/FirstTeamSpotlight";
+import GallerySection from "../components/GallerySection";
+import ClubVideo from "../components/ClubVideo";
+import { SLOGAN, SLOGAN_SECONDARY, YOUTUBE_URL, INSTAGRAM_URL } from "../data/club";
 
 const staff = [
   { name: "Ciro Alminni", role: "Primo allenatore · Serie B2" },
@@ -14,6 +17,8 @@ const staff = [
   { name: "Gennaro Libraro", role: "Direttore tecnico settore giovanile" },
   { name: "Andrea Pietropaolo", role: "Allenatore Under 14" },
 ];
+
+const marqueeWords = ["PASSIONE", "DISCIPLINA", "SQUADRA", "FUTURO"] as const;
 
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <span aria-hidden="true">{diagonal ? "↗" : "→"}</span>;
@@ -78,17 +83,27 @@ export default function Home() {
               <span className="hero-corner" aria-hidden="true">SPORT · IDENTITÀ · COMUNITÀ</span>
             </div>
           </div>
-          <div className="hero-marquee" aria-label="Passione, disciplina, squadra, futuro">
-            <div className="container marquee-inner">
-              <span>PASSIONE</span><b aria-hidden="true">✳</b>
-              <span>DISCIPLINA</span><b aria-hidden="true">✳</b>
-              <span>SQUADRA</span><b aria-hidden="true">✳</b>
-              <span>FUTURO</span>
+          <div className="hero-marquee" role="region" aria-label="I nostri valori: passione, disciplina, squadra, futuro">
+            <div className="marquee-track">
+              {[0, 1].map((copy) => (
+                <div className="marquee-row" key={copy} aria-hidden="true">
+                  {[...marqueeWords, ...marqueeWords].map((word, index) => (
+                    <span className="marquee-item" key={index}>
+                      <span>{word}</span>
+                      <b aria-hidden="true">✳</b>
+                    </span>
+                  ))}
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
         <AboutSection />
+
+        <ClubVideo />
+
+        <FirstTeamSpotlight />
 
         <TeamsSection />
 
@@ -130,6 +145,8 @@ export default function Home() {
 
         <NewsSection limit={3} index="05" />
 
+        <GallerySection />
+
         <section className="palmares section" style={{ backgroundColor: "#eff5fe", color: "#182843" }} id="palmares" aria-labelledby="palmares-title">
           <div className="container palmares-layout">
             <div><p className="section-index">06 / IL NOSTRO PERCORSO</p><h2 id="palmares-title" className="section-title">CRESCERE.<br />VINCERE.<br /><span>ANDARE OLTRE.</span></h2></div>
@@ -152,13 +169,13 @@ export default function Home() {
 
         <section className="contact section" style={{ backgroundColor: "#0c285d", color: "#ffffff" }} id="contatti" aria-labelledby="contact-title">
           <div className="container contact-layout">
-            <div><p className="section-index light-index">08 / IL PROSSIMO PASSO</p><h2 id="contact-title" className="section-title light-title">IL PROSSIMO<br />PUNTO È <span>TUO.</span></h2><p>Vuoi conoscere il nostro settore giovanile o chiedere informazioni sulle attività? Scrivici e scopri il mondo Molinari.</p><div className="contact-buttons"><a href="https://wa.me/393792793341" target="_blank" rel="noopener noreferrer" className="button button-pink">Scrivici su WhatsApp <Arrow diagonal /></a><a href="mailto:Molinarivolley22@gmail.com" className="button button-glass">Invia un'email <Arrow /></a><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer" className="button button-glass">Canale YouTube <Arrow diagonal /></a></div></div>
-            <aside className="contact-info"><div><span>DOVE SIAMO</span><strong>Ponticelli, Napoli</strong><p>PalaVesuvio<br />Via Argine Nord 927 · Ponticelli, Napoli</p></div><div><span>CONTATTI</span><a href="tel:+393792793341">+39 379 279 3341</a><a href="mailto:Molinarivolley22@gmail.com">Molinarivolley22@gmail.com</a></div><div><span>SEGUICI</span><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer">YouTube · Facilerent Molinari Napoli</a></div></aside>
+            <div><p className="section-index light-index">08 / IL PROSSIMO PASSO</p><h2 id="contact-title" className="section-title light-title">IL PROSSIMO<br />PUNTO È <span>TUO.</span></h2><p>Vuoi conoscere il nostro settore giovanile o chiedere informazioni sulle attività? Scrivici e scopri il mondo Molinari.</p><div className="contact-buttons"><a href="https://wa.me/393792793341" target="_blank" rel="noopener noreferrer" className="button button-pink">Scrivici su WhatsApp <Arrow diagonal /></a><a href="mailto:Molinarivolley22@gmail.com" className="button button-glass">Invia un'email <Arrow /></a><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer" className="button button-glass">Canale YouTube <Arrow diagonal /></a><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="button button-glass">Profilo Instagram <Arrow diagonal /></a></div></div>
+            <aside className="contact-info"><div><span>DOVE SIAMO</span><strong>Ponticelli, Napoli</strong><p>PalaVesuvio<br />Via Argine Nord 927 · Ponticelli, Napoli</p></div><div><span>CONTATTI</span><a href="tel:+393792793341">+39 379 279 3341</a><a href="mailto:Molinarivolley22@gmail.com">Molinarivolley22@gmail.com</a></div><div><span>SEGUICI</span><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer">YouTube · Facilerent Molinari Napoli</a><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram · @facilerent_molinarinapoli</a></div></aside>
           </div>
         </section>
       </main>
 
-      <footer className="footer" style={{ backgroundColor: "#f6f8fd", color: "#182843" }}><div className="container footer-layout"><div className="footer-logo"><Image src="/ASD-MOLINARI-VOLLEY/images/LOGO_2.PNG" alt="Facilerent Molinari Napoli" width={2048} height={617} /><span>Ponticelli · Napoli</span></div><p><strong>{SLOGAN}</strong> {SLOGAN_SECONDARY.charAt(0) + SLOGAN_SECONDARY.slice(1).toLowerCase()}.</p><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer">YouTube ↗</a><a href="#inizio">Torna all'inizio ↑</a></div></footer>
+      <footer className="footer" style={{ backgroundColor: "#f6f8fd", color: "#182843" }}><div className="container footer-layout"><div className="footer-logo"><Image src="/ASD-MOLINARI-VOLLEY/images/LOGO_2.PNG" alt="Facilerent Molinari Napoli" width={2048} height={617} /><span>Ponticelli · Napoli</span></div><p><strong>{SLOGAN}</strong> {SLOGAN_SECONDARY.charAt(0) + SLOGAN_SECONDARY.slice(1).toLowerCase()}.</p><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer">YouTube ↗</a><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram ↗</a><a href="#inizio">Torna all'inizio ↑</a></div></footer>
     </>
   );
 }

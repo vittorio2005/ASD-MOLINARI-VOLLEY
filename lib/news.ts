@@ -1,0 +1,146 @@
+import type { GallerySession } from "./gallery";
+import { galleryConfigured, gallerySessionHasMfa } from "./gallery";
+import type { NewsItem } from "../data/news";
+
+// Il sito pubblico usa soltanto la chiave anon/publishable. NIENTE service_role nel browser.
+// La pubblicazione e gli upload sono autorizzati dalle policy RLS di Supabase.
+const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
+const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+export const newsConfigured = galleryConfigured;
+const bucket = "molinari-news";
+
+export type NewsRecord = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  body: string;
+  category: string;
+  published_at: string;
+  image_path: string | null;
+  attachment_path: string | null;
+  published: boolean;
+  created_at: string;
+};
+
+export type NewsInput = Pick<NewsRecord, "slug" | "title" | "summary" | "body" | "category" | "published_at" | "published">;
+
+async function request<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
+  if (!newsConfigured) throw new Error("Supabase non è ancora configurato.");
+  const headers = new Headers(init.headers);
+  headers.set("apikey", anon);
+  headers.set("Authorization", "Bearer " + (token || anon));
+  const result = await fetch(base + path, { ...init, headers, cache: "no-store" });
+  if (!result.ok) {
+    let details = "";
+    try {
+      const error = await result.json() as { message?: string; msg?: string; error?: string; error_description?: string };
+      details = error.message || error.msg || error.error_description || error.error || "";
+    } catch { /* Il servizio potrebbe restituire testo anziche' JSON. */ }
+    throw new Error(details || "Operazione non riuscita (HTTP " + result.status + ").");
+  }
+  if (result.status === 204 || result.status === 205) return null as T;
+  const raw = await result.text();
+  return (raw ? JSON.parse(raw) : null) as T;
+}
+
+function requireEditor(session: GallerySession): string {
+  if (!gallerySessionHasMfa(session)) throw new Error("Per modificare i comunicati serve l'autenticazione a due fattori.");
+  return session.access_token;
+}
+
+export function asNewsItem(item: NewsRecord): NewsItem {
+  return {
+    id: item.id, slug: item.slug, date: item.published_at, category: item.category,
+    title: item.title, excerpt: item.summary, body: item.body,
+    image_path: item.image_path ?? "", pdf_path: item.attachment_path ?? "",
+    published: item.published,
+  };
+}
+
+export async function listNewsPosts(session?: GallerySession): Promise<NewsRecord[]> {
+  const filter = session ? "" : "&published=eq.true";
+  const token = session ? requireEditor(session) : undefined;
+  return request<NewsRecord[]>(
+    "/rest/v1/news_posts?select=id,slug,title,summary,body,category,published_at,image_path,attachment_path,published,created_at" +
+      filter + "&order=published_at.desc,created_at.desc", {}, token
+  );
+}
+
+export async function saveNewsPost(input: NewsInput, session: GallerySession, id?: string): Promise<NewsRecord> {
+  const token = requireEditor(session);
+  const target = id ? "/rest/v1/news_posts?id=eq." + encodeURIComponent(id) : "/rest/v1/news_posts";
+  const rows = await request<NewsRecord[]>(target, {
+    method: id ? "PATCH" : "POST",
+    headers: { "Content-Type": "application/json", "Prefer": "return=representation" },
+    body: JSON.stringify(input),
+  }, token);
+  if (!rows.length) throw new Error("Il comunicato non è stato salvato.");
+  return rows[0];
+}
+
+export async function setNewsAssets(
+  id: string, values: { image_path?: string | null; attachment_path?: string | null },
+  session: GallerySession
+): Promise<void> {
+  await request<unknown>("/rest/v1/news_posts?id=eq." + encodeURIComponent(id), {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values),
+  }, requireEditor(session));
+}
+
+function storagePath(path: string): string {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
+export async function uploadNewsFile(file: File, id: string, session: GallerySession): Promise<string> {
+  const image = file.type === "image/webp" || file.type === "image/jpeg";
+  const pdf = file.type === "application/pdf";
+  if (!image && !pdf) throw new Error("Carica soltanto immagini JPG/WebP oppure PDF.");
+  const maxBytes = pdf ? 10 * 1024 * 1024 : 5 * 1024 * 1024;
+  if (file.size > maxBytes) throw new Error(pdf ? "Il PDF supera 10 MB." : "L'immagine supera 5 MB.");
+  const ext = pdf ? "pdf" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = id + "/" + crypto.randomUUID() + "." + ext;
+  await request<unknown>("/storage/v1/object/" + bucket + "/" + storagePath(path), {
+    method: "POST",
+    headers: { "Content-Type": file.type, "x-upsert": "false" },
+    body: file,
+  }, requireEditor(session));
+  return path;
+}
+
+export async function signedNewsFile(path: string, token?: string): Promise<string> {
+  if (!path) return "";
+  if (path.startsWith("/") || /^https?:\/\//i.test(path)) return path;
+  const signed = await request<{ signedURL?: string; signedUrl?: string }>(
+    "/storage/v1/object/sign/" + bucket + "/" + storagePath(path), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ expiresIn: 3600 }),
+    }, token
+  );
+  const url = signed.signedURL || signed.signedUrl;
+  if (!url) throw new Error("Impossibile creare il collegamento al documento.");
+  return url.startsWith("http") ? url : base + (url.startsWith("/") ? url : "/" + url);
+}
+
+export async function removeNewsFile(path: string, session: GallerySession): Promise<void> {
+  if (!path || path.startsWith("/") || path.startsWith("http")) return;
+  await request<unknown>("/storage/v1/object/" + bucket + "/" + storagePath(path), {
+    method: "DELETE",
+  }, requireEditor(session));
+}
+
+export async function deleteNewsPost(post: NewsRecord, session: GallerySession): Promise<void> {
+  const token = requireEditor(session);
+  // Rende immediatamente privato il contenuto, anche se la pulizia file fallisse.
+  await request<unknown>("/rest/v1/news_posts?id=eq." + encodeURIComponent(post.id), {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ published: false }),
+  }, token);
+  await Promise.all([
+    post.image_path ? removeNewsFile(post.image_path, session) : Promise.resolve(),
+    post.attachment_path ? removeNewsFile(post.attachment_path, session) : Promise.resolve(),
+  ]);
+  await request<unknown>("/rest/v1/news_posts?id=eq." + encodeURIComponent(post.id), {
+    method: "DELETE",
+  }, token);
+}

@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { getAuthorizedGallerySession } from "../lib/gallery";
 
 const links = [
   { label: "La società", href: "#societa", id: "societa" },
   { label: "Le squadre", href: "#squadre", id: "squadre" },
   { label: "Staff", href: "#staff", id: "staff" },
   { label: "Calendario", href: "/ASD-MOLINARI-VOLLEY/calendario/", id: "calendario" },
-  { label: "News", href: "#news", id: "news" },
+  { label: "News", href: "/ASD-MOLINARI-VOLLEY/news/", id: "news" },
+  { label: "Photogallery", href: "/ASD-MOLINARI-VOLLEY/photogallery/", id: "photogallery" },
   { label: "Palmarès", href: "#palmares", id: "palmares" },
   { label: "Sponsor", href: "#sponsor", id: "sponsor" },
 ];
@@ -68,15 +70,26 @@ const navbarStyles = `
 .mv18-desktop a:hover::after, .mv18-desktop a.mv18-active::after { transform: scaleX(1); }
 .mv18-join { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 16px; min-height: 50px; padding: 0 20px; background: #2456a6; border-radius: 8px; color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; }
 .mv18-join:hover { background: #174285; }
+.mv18-shell.mv18-gallery-page .mv18-inner { gap: 12px; }
+.mv18-shell.mv18-gallery-page .mv18-logo { width: clamp(195px,15vw,222px); }
+.mv18-shell.mv18-gallery-page .mv18-desktop { gap: clamp(3px,.45vw,8px); }
+.mv18-shell.mv18-gallery-page .mv18-desktop a { padding: 0 5px; }
+.mv18-shell.mv18-gallery-page .mv18-join { padding: 0 13px; gap: 10px; }
+.mv18-gallery-access { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 12px; border: 1px solid #ef8dbd; background: #fff7fb; color: #112f67; border-radius: 8px; font-size: 12px; font-weight: 800; white-space: nowrap; text-decoration: none; }
+.mv18-gallery-access:hover { background: #ffe7f2; border-color: #ee6fa9; }
+.mv18-gallery-access:focus-visible, .mv18-mobile-admin:focus-visible { outline: 3px solid #f45198; outline-offset: 3px; }
+
 .mv18-toggle, .mv18-overlay, .mv18-panel { display: none !important; }
 .mv18-toggle { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .mv18-text-close { display: none !important; }
-@media (max-width: 1050px) {
+@media (max-width: 1320px) {
   .mv18-header { height: 78px; }
   .mv18-header.mv18-scrolled { height: 72px; }
   .mv18-inner { width: min(1180px,calc(100% - 36px)); gap: 12px; }
   .mv18-logo, .mv18-header.mv18-scrolled .mv18-logo { width: clamp(190px,35vw,230px); }
   .mv18-desktop, .mv18-join { display: none !important; }
+  .mv18-gallery-access { display: none !important; }
+  .mv18-shell.mv18-gallery-page .mv18-logo { width: clamp(190px,35vw,230px); }
   .mv18-toggle {
     display: inline-flex !important;
     flex: 0 0 auto;
@@ -149,6 +162,8 @@ const navbarStyles = `
   .mv18-number { color: #93a2bb; font-size: 13px; font-weight: 700; }
   .mv18-arrow { justify-self: end; font-size: 23px; font-weight: 500; }
   .mv18-mobile-join { display: flex !important; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; padding: 17px 20px; margin-top: 18px; border-radius: 8px; background: #ff78b7; color: #102b58; font-size: 18px; font-weight: 800; }
+  .mv18-mobile-nav > a.mv18-mobile-admin { display: flex !important; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; min-height: 60px; margin-top: 12px; background: #fff0f7; border: 1px solid #f8c6dd; border-radius: 8px; color: #102b58; font-size: 15px; font-weight: 900; }
+
 }
 @media (max-width: 565px) {
   .mv18-logo, .mv18-header.mv18-scrolled .mv18-logo { width: min(184px,45vw); }
@@ -159,12 +174,28 @@ const navbarStyles = `
 }
 `;
 
-// homePrefix: nelle pagine diverse dalla home (es. /news) i link con # devono puntare alla home.
-export default function Navbar({ homePrefix = "" }: { homePrefix?: string }) {
-  const hrefFor = (href: string) => (href.startsWith("#") ? `${homePrefix}${href}` : href);
+export default function Navbar({ fromSubpage = false, activePage = "news" }: { fromSubpage?: boolean; activePage?: "news" | "photogallery" }) {
   const checkboxRef = useRef<HTMLInputElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("inizio");
+  const showGalleryAccess = fromSubpage && activePage === "photogallery";
+  const [isGalleryAdmin, setIsGalleryAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!showGalleryAccess) return;
+    let active = true;
+    getAuthorizedGallerySession().then(session => {
+      if (active) setIsGalleryAdmin(Boolean(session));
+    }).catch(() => {
+      if (active) setIsGalleryAdmin(false);
+    });
+    return () => { active = false; };
+  }, [showGalleryAccess]);
+
+
+  const menuHref = (href: string) => fromSubpage && href.startsWith("#")
+    ? `/ASD-MOLINARI-VOLLEY/${href}`
+    : href;
 
   const closeMenu = () => {
     if (checkboxRef.current) checkboxRef.current.checked = false;
@@ -196,14 +227,14 @@ export default function Navbar({ homePrefix = "" }: { homePrefix?: string }) {
 
   useEffect(() => {
     const onResize = () => {
-      if (window.innerWidth > 1050) closeMenu();
+      if (window.innerWidth > 1320) closeMenu();
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
   return (
-    <div className={`mv18-shell ${scrolled ? "mv18-scrolled" : ""}`}>
+    <div className={`mv18-shell ${scrolled ? "mv18-scrolled" : ""} ${showGalleryAccess ? "mv18-gallery-page" : ""}`}>
       <style dangerouslySetInnerHTML={{ __html: navbarStyles }} />
       <input
         id="mv18-menu-checkbox"
@@ -216,19 +247,28 @@ export default function Navbar({ homePrefix = "" }: { homePrefix?: string }) {
 
       <header className={`site-header mv18-header ${scrolled ? "mv18-scrolled" : ""}`}>
         <div className="container nav-inner mv18-inner">
-          <a className="brand mv18-brand" href={hrefFor("#inizio")} onClick={closeMenu} aria-label="Facilerent Molinari Volley Napoli — Home">
+          <a className="brand mv18-brand" href={fromSubpage ? "/ASD-MOLINARI-VOLLEY/" : "#inizio"} onClick={closeMenu} aria-label="Facilerent Molinari Volley Napoli — Home">
             <Image src="/ASD-MOLINARI-VOLLEY/images/LOGO_2.PNG" width={2048} height={617} alt="Facilerent Molinari Volley Napoli" className="nav-logo mv18-logo" priority />
           </a>
 
           <nav className="mv18-desktop" aria-label="Navigazione principale">
             {links.map((item) => (
-              <a key={item.id} href={hrefFor(item.href)} className={active === item.id ? "mv18-active" : ""} aria-current={active === item.id ? "location" : undefined}>
+              <a key={item.id} href={menuHref(item.href)} className={(fromSubpage ? item.id === activePage : active === item.id) ? "mv18-active" : ""} aria-current={fromSubpage && item.id === activePage ? "page" : (!fromSubpage && active === item.id ? "location" : undefined)}>
                 {item.label}
               </a>
             ))}
           </nav>
 
-          <a className="mv18-join" href={hrefFor("#contatti")}><span>Unisciti a Noi</span><Arrow /></a>
+          <a className="mv18-join" href={menuHref("#contatti")}><span>Unisciti a Noi</span><Arrow /></a>
+          {showGalleryAccess ? (
+            <a className="mv18-gallery-access" href="/ASD-MOLINARI-VOLLEY/admin/photogallery/"
+              aria-label={isGalleryAdmin ? "Gestisci gli album della Photogallery" : "Accedi al pannello della Photogallery"}>
+              <span aria-hidden="true">🔒</span>
+              <span>{isGalleryAdmin ? "Gestisci album" : "Accedi"}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          ) : null}
+
 
           <label htmlFor="mv18-menu-checkbox" className="mv18-toggle">
             <span className="mv18-bars" aria-hidden="true"><i /><i /><i /></span>
@@ -247,13 +287,21 @@ export default function Navbar({ homePrefix = "" }: { homePrefix?: string }) {
         </div>
         <nav className="mv18-mobile-nav" aria-label="Navigazione smartphone">
           {links.map((item, index) => (
-            <a key={item.id} href={hrefFor(item.href)} onClick={closeMenu} className={active === item.id ? "mv18-active" : ""}>
+            <a key={item.id} href={menuHref(item.href)} onClick={closeMenu} className={(fromSubpage ? item.id === activePage : active === item.id) ? "mv18-active" : ""}>
               <span className="mv18-number">{String(index + 1).padStart(2, "0")}</span>
               <span>{item.label}</span>
               <span className="mv18-arrow" aria-hidden="true">↗</span>
             </a>
           ))}
-          <a href={hrefFor("#contatti")} onClick={closeMenu} className="mv18-mobile-join"><span>Unisciti a Noi</span><Arrow /></a>
+          {showGalleryAccess ? (
+            <a href="/ASD-MOLINARI-VOLLEY/admin/photogallery/" onClick={closeMenu} className="mv18-mobile-admin"
+              aria-label={isGalleryAdmin ? "Gestisci gli album della Photogallery" : "Accedi al pannello della Photogallery"}>
+              <span aria-hidden="true">🔒</span>
+              <span>{isGalleryAdmin ? "GESTISCI ALBUM" : "ACCEDI"}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          ) : null}
+          <a href={menuHref("#contatti")} onClick={closeMenu} className="mv18-mobile-join"><span>Unisciti a Noi</span><Arrow /></a>
         </nav>
       </div>
     </div>
