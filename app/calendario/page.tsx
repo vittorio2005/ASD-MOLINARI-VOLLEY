@@ -30,7 +30,6 @@ const calendarCSS = String.raw`
 .mv28-headerLinks .mv28-headerButton { background:var(--vblue); color:#fff; border-radius:7px; padding:15px 19px; white-space:nowrap; }
 .mv28-headerLinks .mv28-headerButton:hover { background:#173e83; color:#fff; }
 .mv28-hero { position:relative; isolation:isolate; overflow:hidden; padding:28px 0 84px; background:radial-gradient(circle at 88% 58%, #236bd0 0%, #12458f 43%, #071d48 85%); color:#fff; }
-.mv28-heroGrid { position:absolute; inset:0; pointer-events:none; z-index:-1; opacity:.15; background-image:linear-gradient(rgba(255,255,255,.17) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.17) 1px,transparent 1px); background-size:42px 42px; mask-image:linear-gradient(90deg,transparent,#000); }
 .mv28-crumbs { display:flex; gap:12px; align-items:center; font-size:10px; letter-spacing:.16em; font-weight:800; color:#b9cdec; margin-bottom:64px; }
 .mv28-crumbs a:hover { color:#fff; }
 .mv28-crumbs strong { color:#fff; }
@@ -623,7 +622,6 @@ export default function CalendarioPage() {
 
       <main>
         <section className={"mv28-hero"} aria-labelledby="calendar-heading">
-          <div className={"mv28-heroGrid"} aria-hidden="true" />
           <div className={"mv28-wrap"}>
             <div className={"mv28-crumbs"}><Link href="/">HOME</Link><span>/</span><strong>CALENDARIO</strong></div>
             <div className={"mv28-heroContent"}>

@@ -62,7 +62,6 @@ const aboutStyles = String.raw`
 .mv-about-textLink:focus-visible { outline: 3px solid #ff78b7; outline-offset: 5px; }
 .mv-about-storyGrid { display: grid; grid-template-columns: .91fr 1.09fr; gap: 0; min-height: 525px; margin-bottom: 56px; }
 .mv-about-brandPanel { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; min-height: 525px; padding: 30px; overflow: hidden; color: white; background: radial-gradient(circle at 30% 25%, #3567b7 0%, #1b468a 50%, #0b285d 100%); isolation: isolate; }
-.mv-about-brandGrid { position: absolute; inset: 0; z-index: -1; opacity: .1; background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px); background-size: 82px 82px; pointer-events: none; }
 .mv-about-brandKicker { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .2em; color: #dce8ff; }
 .mv-about-brandCenter { display: grid; place-items: center; flex: 1; position: relative; min-height: 260px; }
 .mv-about-brandHalo { position: absolute; width: min(310px, 80%); aspect-ratio: 1; border: 1px solid #ff78b7aa; border-radius: 50%; box-shadow: 0 0 0 28px #ffffff0b, 0 0 0 55px #ffffff08; pointer-events: none; }
@@ -143,7 +142,6 @@ export default function AboutSection() {
 
         <div className="mv-about-storyGrid">
           <div className="mv-about-brandPanel" aria-label="Identità della Molinari Volley Napoli">
-            <div className="mv-about-brandGrid" aria-hidden="true" />
             <p className="mv-about-brandKicker">NAPOLI · PONTICELLI</p>
             <div className="mv-about-brandCenter">
               <div className="mv-about-brandHalo" aria-hidden="true" />

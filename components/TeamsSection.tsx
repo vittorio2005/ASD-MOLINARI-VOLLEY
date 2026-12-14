@@ -14,13 +14,6 @@ const teamStyles = String.raw`
   color: #fff;
 }
 .mv21-teams *, .mv21-teams *::before, .mv21-teams *::after { box-sizing: border-box; }
-.mv21-teams::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  opacity: .08; pointer-events: none;
-  background-image: linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px);
-  background-size: 108px 108px;
-  mask-image: linear-gradient(to bottom,#000,transparent 85%);
-}
 .mv21-inner { width: min(1180px,calc(100% - 52px)); margin: 0 auto; }
 .mv21-heading { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0,.85fr); align-items: end; gap: 30px; margin-bottom: 36px; }
 .mv21-kicker { margin: 0 0 20px; display: inline-flex; gap: 12px; align-items: center; color: #ff92c6; font-size: 11px; font-weight: 800; letter-spacing: .2em; }
