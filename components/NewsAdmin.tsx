@@ -65,8 +65,8 @@ const adminCSS = String.raw`
 @media(max-width:700px) { .mv-editor-grid { grid-template-columns:1fr; } .mv-editor-wide { grid-column:auto; } }
 `;
 
-type Draft = { title: string; summary: string; category: string; date: string; body: string; published: boolean };
-const blank: Draft = { title: "", summary: "", category: "COMUNICATO", date: "", body: "", published: false };
+type Draft = { title: string; summary: string; category: string; date: string; body: string };
+const blank: Draft = { title: "", summary: "", category: "COMUNICATO", date: "", body: "" };
 function newSlug(title: string): string {
   const clean = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100);
@@ -83,6 +83,7 @@ export default function NewsAdmin() {
   const [password, setPassword] = useState("");
   const [posts, setPosts] = useState<NewsRecord[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const [archiveFilter, setArchiveFilter] = useState<"all" | "drafts" | "published">("all");
   const [draft, setDraft] = useState<Draft>(blank);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -212,7 +213,7 @@ export default function NewsAdmin() {
 
   function edit(post: NewsRecord) {
     setSelectedId(post.id);
-    setDraft({ title: post.title, summary: post.summary, category: post.category, date: post.published_at, body: post.body, published: post.published });
+    setDraft({ title: post.title, summary: post.summary, category: post.category, date: post.published_at ?? "", body: post.body });
     setImageFile(null); setPdfFile(null); setCoverDetails(""); setPdfDetails("");
     setCoverError(""); setCoverFilename("");
     setCoverCropped(false); setCropAccepted(false); setExistingCover("");
@@ -237,7 +238,7 @@ export default function NewsAdmin() {
     setDraft({
       title: officialRelease.title, summary: officialRelease.excerpt,
       category: officialRelease.category, date: officialRelease.date,
-      body: officialRelease.body, published: false,
+      body: officialRelease.body,
     });
     setImageFile(null); setPdfFile(null); setCoverDetails(""); setPdfDetails("");
     setCoverError(""); setCoverFilename("");
@@ -248,6 +249,9 @@ export default function NewsAdmin() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // L'azione dipende ESCLUSIVAMENTE dal pulsante cliccato: nessuna spunta ambigua.
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const publish = submitter?.value === "publish";
     setFormNotice("");
     setFormNoticeKind("info");
     const fail = (why: string, fieldId?: string) => {
@@ -256,32 +260,42 @@ export default function NewsAdmin() {
       if (fieldId) document.getElementById(fieldId)?.focus();
     };
 
-    // Validazione esplicita: il PDF e la foto sono OPZIONALI.
-    // Evita che la validazione HTML del browser blocchi submit senza un errore visibile.
     if (!session) { fail("Sessione scaduta: effettua nuovamente l'accesso alla redazione."); return; }
     if (busy) return;
-    if (draft.title.trim().length < 5) { fail("Inserisci un titolo di almeno 5 caratteri.", "mv-news-edit-title"); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date) || Number.isNaN(Date.parse(draft.date))) {
-      fail("Seleziona la data del comunicato.", "mv-news-edit-date"); return;
+
+    // Le bozze possono essere INCOMPLETE. Soltanto la pubblicazione
+    // richiede titolo, riassunto, testo, data e conferma delle autorizzazioni.
+    if (publish) {
+      if (draft.title.trim().length < 5) { fail("Per pubblicare, inserisci un titolo di almeno 5 caratteri.", "mv-news-edit-title"); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date) || Number.isNaN(Date.parse(draft.date))) {
+        fail("Per pubblicare, seleziona la data del comunicato.", "mv-news-edit-date"); return;
+      }
+      if (draft.summary.trim().length < 10) { fail("Per pubblicare, inserisci un riassunto di almeno 10 caratteri.", "mv-news-edit-summary"); return; }
+      if (draft.body.trim().length < 20) { fail("Per pubblicare, inserisci il testo completo (almeno 20 caratteri).", "mv-news-edit-body"); return; }
+      if (!rightsConfirmed) { fail("Per pubblicare, conferma le autorizzazioni relative ai contenuti e alle immagini."); return; }
+    } else {
+      if (![draft.title, draft.summary, draft.body].some(value => value.trim()) && !imageFile && !pdfFile && !selectedId) {
+        fail("Per creare una bozza, inserisci almeno un titolo, una frase oppure seleziona un allegato.");
+        return;
+      }
+      const current = posts.find(post => post.id === selectedId);
+      if (current?.published && !window.confirm("Questo comunicato è già pubblico. Salvarlo come bozza lo ritirerà dal sito. Vuoi continuare?")) return;
     }
-    if (draft.summary.trim().length < 10) { fail("Inserisci un riassunto di almeno 10 caratteri.", "mv-news-edit-summary"); return; }
-    if (draft.body.trim().length < 20) { fail("Inserisci il testo completo (almeno 20 caratteri).", "mv-news-edit-body"); return; }
     if (coverBusy) { fail("L'elaborazione della copertina non è ancora conclusa."); return; }
     if (coverError) { fail("La copertina non è stata accettata: seleziona una foto valida oppure lascia il campo vuoto."); return; }
     if (coverCropped && !cropAccepted) { fail("Conferma l'anteprima del ritaglio 16:9 prima di salvare."); return; }
-    if (draft.published && !rightsConfirmed) { fail("Per pubblicare, conferma le autorizzazioni relative ai contenuti e alle immagini."); return; }
 
     setBusy(true);
-    setFormNotice("Salvataggio del comunicato in corso…");
+    setFormNotice(publish ? "Preparazione del comunicato da pubblicare…" : "Salvataggio della bozza privata…");
     setFormNoticeKind("info");
     try {
       const existing = posts.find(post => post.id === selectedId);
       const input: NewsInput = {
         slug: existing?.slug ?? newSlug(draft.title), title: draft.title.trim(),
         summary: draft.summary.trim(), body: draft.body.trim(), category: draft.category.trim(),
-        published_at: draft.date, published: false,
+        published_at: draft.date || null, published: false,
       };
-      // Prima salva in bozza, poi carica gli allegati, infine pubblica.
+      // Prima rende il contenuto privato, poi carica gli allegati e infine, se richiesto, lo pubblica.
       const saved = await saveNewsPost(input, session, selectedId || undefined);
       const media: { image_path?: string; attachment_path?: string } = {};
       if (imageFile) {
@@ -293,7 +307,7 @@ export default function NewsAdmin() {
         media.attachment_path = await uploadNewsFile(pdfFile, saved.id, session);
       }
       if (Object.keys(media).length) await setNewsAssets(saved.id, media, session);
-      if (draft.published) {
+      if (publish) {
         setFormNotice("Pubblicazione del comunicato…");
         await saveNewsPost({ ...input, published: true }, session, saved.id);
       }
@@ -303,12 +317,16 @@ export default function NewsAdmin() {
       if (existing?.attachment_path && media.attachment_path && existing.attachment_path !== media.attachment_path) {
         await removeNewsFile(existing.attachment_path, session).catch(() => {});
       }
-      await reload(session); reset();
-      setFormNotice(draft.published ? "Comunicato pubblicato correttamente! È visibile nell'archivio News." : "Comunicato salvato correttamente come bozza privata.");
+      await reload(session);
+      reset();
+      if (!publish) setArchiveFilter("drafts");
+      setFormNotice(publish
+        ? "Comunicato pubblicato correttamente! È visibile nell'archivio News."
+        : "Bozza privata salvata! La trovi nella sezione «Bozze» qui sotto, dove puoi modificarla e pubblicarla in seguito.");
       setFormNoticeKind("success");
     } catch (error) {
       const details = error instanceof Error ? error.message : "Errore sconosciuto.";
-      setFormNotice("Salvataggio non riuscito: " + details + " Non è necessario caricare un PDF per pubblicare.");
+      setFormNotice("Operazione non completata: " + details + ". Se un allegato non è stato caricato, verifica l'archivio prima di riprovare.");
       setFormNoticeKind("error");
     } finally { setBusy(false); }
   }
@@ -381,11 +399,11 @@ export default function NewsAdmin() {
             <section id="mv-editor-form" className="mv-editor-panel">
               <h2>{selectedId ? "MODIFICA COMUNICATO" : "NUOVO COMUNICATO"}</h2>
               <form className="mv-editor-grid" noValidate onSubmit={save}>
-                <label className="mv-editor-field mv-editor-wide">Titolo<input id="mv-news-edit-title" maxLength={180} required value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
-                <label className="mv-editor-field">Data del comunicato<input id="mv-news-edit-date" type="date" required value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value })} /></label>
+                <label className="mv-editor-field mv-editor-wide">Titolo<input id="mv-news-edit-title" maxLength={180} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
+                <label className="mv-editor-field">Data del comunicato<input id="mv-news-edit-date" type="date" value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value })} /></label>
                 <label className="mv-editor-field">Categoria<select value={draft.category} onChange={e => setDraft({ ...draft, category: e.target.value })}><option>SERIE B2</option><option>SETTORE GIOVANILE</option><option>SOCIETÀ</option><option>COMUNICATO</option><option>EVENTI</option><option>SPONSOR</option></select></label>
-                <label className="mv-editor-field mv-editor-wide">Riassunto / anteprima<textarea id="mv-news-edit-summary" maxLength={700} required value={draft.summary} onChange={e => setDraft({ ...draft, summary: e.target.value })} style={{ minHeight: 95 }} /></label>
-                <label className="mv-editor-field mv-editor-wide">Testo integrale<textarea id="mv-news-edit-body" required minLength={20} maxLength={20000} value={draft.body} onChange={e => setDraft({ ...draft, body: e.target.value })} style={{ minHeight: 280 }} placeholder="Separa i paragrafi con una riga vuota." /></label>
+                <label className="mv-editor-field mv-editor-wide">Riassunto / anteprima<textarea id="mv-news-edit-summary" maxLength={700} value={draft.summary} onChange={e => setDraft({ ...draft, summary: e.target.value })} style={{ minHeight: 95 }} /></label>
+                <label className="mv-editor-field mv-editor-wide">Testo integrale<textarea id="mv-news-edit-body" minLength={20} maxLength={20000} value={draft.body} onChange={e => setDraft({ ...draft, body: e.target.value })} style={{ minHeight: 280 }} placeholder="Separa i paragrafi con una riga vuota." /></label>
                 <label className="mv-editor-field mv-editor-wide">
                   Copertina del comunicato
                   <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={chooseCover} disabled={busy || coverBusy} aria-describedby="mv-editor-coverGuide mv-editor-coverFeedback" />
@@ -430,10 +448,11 @@ export default function NewsAdmin() {
                   {pdfDetails ? <span className="mv-editor-filechip">{pdfDetails}</span> : null}
                   {selectedId && posts.find(post => post.id === selectedId)?.attachment_path && !pdfFile ? <span className="mv-editor-filehint">PDF già associato al comunicato. Seleziona un nuovo file solo per sostituirlo.</span> : null}
                 </label>
-                <label className="mv-editor-check mv-editor-wide"><input type="checkbox" checked={draft.published} onChange={e => setDraft({ ...draft, published: e.target.checked })} /> Pubblica sul sito (se non selezionato, resta una bozza privata).</label>
+                <p className="mv-editor-filehint mv-editor-wide">Puoi salvare una bozza anche con campi ancora da completare. Solo «Pubblica comunicato» rende il contenuto visibile al pubblico.</p>
                 <label className="mv-editor-check mv-editor-wide"><input type="checkbox" checked={rightsConfirmed} onChange={e => setRightsConfirmed(e.target.checked)} /> Confermo di avere il permesso di pubblicare testi, fotografie, video e dati personali interessati, comprese le autorizzazioni per i minori quando necessarie.</label>
                 <div className="mv-editor-controls mv-editor-wide">
-                  <button type="submit" className="mv-editor-btn" disabled={busy || coverBusy}>{busy || coverBusy ? "Elaborazione…" : draft.published ? "Pubblica comunicato" : "Salva bozza"}</button>
+                  <button type="submit" name="intent" value="draft" className="mv-editor-btn secondary" disabled={busy || coverBusy}>{busy || coverBusy ? "Elaborazione…" : selectedId && posts.some(post => post.id === selectedId && post.published) ? "Ritira e salva bozza" : "Salva bozza"}</button>
+                  <button type="submit" name="intent" value="publish" className="mv-editor-btn" disabled={busy || coverBusy}>{busy || coverBusy ? "Elaborazione…" : "Pubblica comunicato"}</button>
                   <button type="button" className="mv-editor-btn secondary" onClick={reset} disabled={busy}>Annulla</button>
                 </div>
                 {formNotice ? (
@@ -446,13 +465,19 @@ export default function NewsAdmin() {
             </section>
             <section className="mv-editor-panel">
               <h2>ARCHIVIO REDAZIONALE ({posts.length})</h2>
+              <div className="mv-editor-controls" role="group" aria-label="Filtra comunicati per stato" style={{ marginBottom: 16 }}>
+                <button type="button" className={"mv-editor-btn " + (archiveFilter === "all" ? "" : "secondary")} onClick={() => setArchiveFilter("all")}>Tutti ({posts.length})</button>
+                <button type="button" className={"mv-editor-btn " + (archiveFilter === "drafts" ? "" : "secondary")} onClick={() => setArchiveFilter("drafts")}>Bozze ({posts.filter(post => !post.published).length})</button>
+                <button type="button" className={"mv-editor-btn " + (archiveFilter === "published" ? "" : "secondary")} onClick={() => setArchiveFilter("published")}>Pubblicati ({posts.filter(post => post.published).length})</button>
+              </div>
               <div className="mv-editor-list">
-                {posts.length ? posts.map(post => (
+                {posts.filter(post => archiveFilter === "all" || (archiveFilter === "drafts" ? !post.published : post.published)).length
+                  ? posts.filter(post => archiveFilter === "all" || (archiveFilter === "drafts" ? !post.published : post.published)).map(post => (
                   <article key={post.id} className="mv-editor-item">
-                    <div><span className={"mv-editor-tag" + (post.published ? "" : " draft")}>{post.published ? "PUBBLICATO" : "BOZZA PRIVATA"} · {post.published_at}</span><h3>{post.title}</h3><p>{post.category}</p></div>
+                    <div><span className={"mv-editor-tag" + (post.published ? "" : " draft")}>{post.published ? "PUBBLICATO" : "BOZZA PRIVATA"} · {post.published_at ?? "Data da definire"}</span><h3>{post.title || "Senza titolo"}</h3><p>{post.category}</p></div>
                     <div className="mv-editor-controls"><button type="button" className="mv-editor-btn secondary" onClick={() => edit(post)}>Modifica</button><button type="button" className="mv-editor-btn danger" disabled={busy} onClick={() => remove(post)}>Elimina</button></div>
                   </article>
-                )) : <p className="mv-editor-help">Nessun comunicato nel database. Puoi importare il testo ufficiale allegato usando il pulsante in alto.</p>}
+                )) : <p className="mv-editor-help">Nessun comunicato in questa sezione. Usa «Salva bozza» per crearne uno o scegli un altro filtro.</p>}
               </div>
             </section>
           </>

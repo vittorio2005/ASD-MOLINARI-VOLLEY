@@ -17,7 +17,7 @@ export type NewsRecord = {
   summary: string;
   body: string;
   category: string;
-  published_at: string;
+  published_at: string | null;
   image_path: string | null;
   attachment_path: string | null;
   published: boolean;
@@ -54,7 +54,7 @@ function requireEditor(session: GallerySession): string {
 
 export function asNewsItem(item: NewsRecord): NewsItem {
   return {
-    id: item.id, slug: item.slug, date: item.published_at, category: item.category,
+    id: item.id, slug: item.slug, date: item.published_at ?? "", category: item.category,
     title: item.title, excerpt: item.summary, body: item.body,
     image_path: item.image_path ?? "", pdf_path: item.attachment_path ?? "",
     published: item.published,
