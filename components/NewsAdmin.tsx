@@ -44,6 +44,12 @@ const adminCSS = String.raw`
 .mv-editor-tag.draft { color:#9a6172; }
 .mv-editor-help { margin-top:18px; font-size:12px; line-height:1.8; color:#62718b; }
 .mv-editor-filehint { display:block; font-size:12px; line-height:1.6; font-weight:500; color:#647893; }
+.mv-editor-coverStatus { display:flex; gap:9px; align-items:flex-start; border-radius:7px; padding:12px 14px; font-size:13px; font-weight:700; line-height:1.65; }
+.mv-editor-coverStatus.progress { background:#e9f1fc; color:#214c8e; border:1px solid #b9d1ee; }
+.mv-editor-coverStatus.ready { background:#e8f7ed; color:#155f35; border:1px solid #a6dac0; }
+.mv-editor-coverStatus.error { background:#fff0f2; color:#962846; border:1px solid #e7afbc; }
+.mv-editor-coverStatus strong { display:block; overflow-wrap:anywhere; }
+
 .mv-editor-mediaPreview { border:1px dashed #9bb6d7; border-radius:9px; background:#f7faff; padding:16px; }
 .mv-editor-mediaPreview img { width:min(100%,520px); height:auto; aspect-ratio:16/9; object-fit:cover; border-radius:6px; border:1px solid #c1d0e4; display:block; }
 .mv-editor-mediaPreview p { font-size:12px; color:#526986; line-height:1.7; margin:9px 0 0; }
@@ -83,6 +89,8 @@ export default function NewsAdmin() {
   const [coverCropped, setCoverCropped] = useState(false);
   const [cropAccepted, setCropAccepted] = useState(false);
   const [coverBusy, setCoverBusy] = useState(false);
+  const [coverError, setCoverError] = useState("");
+  const [coverFilename, setCoverFilename] = useState("");
   const [pdfDetails, setPdfDetails] = useState("");
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -96,8 +104,11 @@ export default function NewsAdmin() {
   }, [imageFile]);
 
   async function chooseCover(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     setImageFile(null); setCoverDetails(""); setCoverCropped(false); setCropAccepted(false);
+    setCoverError("");
+    setCoverFilename(file?.name ?? "");
     setMessage("");
     if (!file) return;
     setCoverBusy(true);
@@ -111,9 +122,11 @@ export default function NewsAdmin() {
         result.outputWidth + " × " + result.outputHeight + " px WebP (" + formatFileSize(result.file.size) + ")."
       );
     } catch (error) {
-      event.target.value = "";
-      setMessage(error instanceof Error ? error.message : "Impossibile elaborare la copertina.");
-    } finally { setCoverBusy(false); }
+      input.value = "";
+      setCoverError(error instanceof Error ? error.message : "Impossibile elaborare la copertina.");
+    } finally {
+      setCoverBusy(false);
+    }
   }
 
   function choosePdf(event: ChangeEvent<HTMLInputElement>) {
@@ -196,6 +209,7 @@ export default function NewsAdmin() {
     setSelectedId(post.id);
     setDraft({ title: post.title, summary: post.summary, category: post.category, date: post.published_at, body: post.body, published: post.published });
     setImageFile(null); setPdfFile(null); setCoverDetails(""); setPdfDetails("");
+    setCoverError(""); setCoverFilename("");
     setCoverCropped(false); setCropAccepted(false); setExistingCover("");
     if (post.image_path) signedNewsFile(post.image_path, session?.access_token)
       .then(setExistingCover).catch(() => setExistingCover(""));
@@ -206,6 +220,7 @@ export default function NewsAdmin() {
   function reset() {
     setSelectedId(""); setDraft(blank); setImageFile(null); setPdfFile(null);
     setCoverDetails(""); setPdfDetails(""); setExistingCover("");
+    setCoverError(""); setCoverFilename("");
     setCoverCropped(false); setCropAccepted(false); setCoverBusy(false);
     setRightsConfirmed(false);
     const fileInputs = document.querySelectorAll<HTMLInputElement>(".mv-editor input[type=file]");
@@ -219,6 +234,7 @@ export default function NewsAdmin() {
       body: officialRelease.body, published: false,
     });
     setImageFile(null); setPdfFile(null); setCoverDetails(""); setPdfDetails("");
+    setCoverError(""); setCoverFilename("");
     setExistingCover(""); setCoverCropped(false); setCropAccepted(false);
     setRightsConfirmed(false);
     setMessage("Testo del comunicato del 4 dicembre precaricato. Aggiungi la fotografia e autorizza la pubblicazione prima di salvarlo.");
@@ -334,9 +350,26 @@ export default function NewsAdmin() {
                 <label className="mv-editor-field mv-editor-wide">Testo integrale<textarea required minLength={20} maxLength={20000} value={draft.body} onChange={e => setDraft({ ...draft, body: e.target.value })} style={{ minHeight: 280 }} placeholder="Separa i paragrafi con una riga vuota." /></label>
                 <label className="mv-editor-field mv-editor-wide">
                   Copertina del comunicato
-                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseCover} disabled={busy || coverBusy} aria-describedby="mv-editor-coverGuide" />
-                  <span className="mv-editor-filehint" id="mv-editor-coverGuide">JPG, PNG o WebP · massimo 5 MB originale · consigliato 1600 × 900 px (16:9), minimo effettivo 960 × 540 px. Ritaglio centrale e conversione WebP automatica, massimo 2 MB. Controlla che il soggetto non venga tagliato.</span>
+                  <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={chooseCover} disabled={busy || coverBusy} aria-describedby="mv-editor-coverGuide mv-editor-coverFeedback" />
+                  <span className="mv-editor-filehint" id="mv-editor-coverGuide">JPG/JPEG, PNG o WebP · massimo 5 MB originale · consigliato 1600 × 900 px (16:9), minimo effettivo 960 × 540 px. Ritaglio centrale e conversione WebP automatica, massimo 2 MB.</span>
                 </label>
+                <div id="mv-editor-coverFeedback" className="mv-editor-wide" aria-live="polite">
+                  {coverBusy ? (
+                    <div className="mv-editor-coverStatus progress" role="status">⏳ Elaborazione di {coverFilename}… Preparazione dell'anteprima 16:9.</div>
+                  ) : coverError ? (
+                    <div className="mv-editor-coverStatus error" role="alert">
+                      <span aria-hidden="true">⚠</span>
+                      <span><strong>Copertina non accettata: {coverFilename}</strong>{coverError} Seleziona un'altra immagine.</span>
+                    </div>
+                  ) : imageFile ? (
+                    <div className="mv-editor-coverStatus ready" role="status">
+                      <span aria-hidden="true">✓</span>
+                      <span><strong>Copertina pronta: {coverFilename}</strong>Anteprima generata correttamente. Per caricarla su Supabase premi «Salva bozza» o «Pubblica comunicato» dopo aver compilato i campi richiesti.</span>
+                    </div>
+                  ) : (
+                    <span className="mv-editor-filehint">Scegli una foto per vedere qui subito il risultato o un eventuale errore. La selezione non invia ancora il file a Supabase.</span>
+                  )}
+                </div>
                 <div className="mv-editor-mediaPreview mv-editor-wide" aria-live="polite">
                   {coverBusy ? <p>Ottimizzazione della copertina…</p> : coverPreview || existingCover ? (
                     <img src={coverPreview || existingCover} alt="Anteprima della copertina 16:9 che apparirà sul sito" />

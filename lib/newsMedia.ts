@@ -28,24 +28,34 @@ function canvasBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob | 
  * Il crop non contiene riconoscimento automatico del volto.
  */
 export async function prepareNewsCover(source: File): Promise<PreparedNewsCover> {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(source.type)) {
-    throw new Error("Copertina non valida: scegli JPG, PNG oppure WebP.");
+  const mime = source.type.toLowerCase();
+  const validMime = ["image/jpeg", "image/pjpeg", "image/png", "image/webp"].includes(mime);
+  const validExtension = /\.(jpe?g|png|webp)$/i.test(source.name);
+  if (!validMime && !(validExtension && !mime)) {
+    throw new Error("Formato non riconosciuto: scegli un file JPG/JPEG, PNG oppure WebP.");
   }
   if (source.size < 1 || source.size > NEWS_COVER_MAX_INPUT) {
     throw new Error("La copertina originale deve essere inferiore a 5 MB.");
   }
-  if (!("createImageBitmap" in window)) {
-    throw new Error("Il browser non supporta la conversione: aggiorna il browser.");
-  }
-  let image: ImageBitmap;
+  // Alcuni browser non supportano createImageBitmap per certi JPEG: fallback a Image().
+  // Il JPEG deve comunque essere decodificabile, non basta l'estensione corretta.
+  let image: ImageBitmap | HTMLImageElement;
   try {
-    image = await createImageBitmap(source);
+    if (typeof createImageBitmap === "function") {
+      try {
+        image = await createImageBitmap(source);
+      } catch {
+        image = await decodeWithImageElement(source);
+      }
+    } else {
+      image = await decodeWithImageElement(source);
+    }
   } catch {
-    throw new Error("Impossibile leggere l'immagine. Scegli un file JPG, PNG o WebP valido.");
+    throw new Error("Non riesco ad aprire questa immagine JPEG. Esportala nuovamente in JPG/PNG e riprova.");
   }
   try {
-    const iw = image.width;
-    const ih = image.height;
+    const iw = image instanceof HTMLImageElement ? image.naturalWidth : image.width;
+    const ih = image instanceof HTMLImageElement ? image.naturalHeight : image.height;
     if (!iw || !ih) throw new Error("Dimensioni immagine non valide.");
     const sourceRatio = iw / ih;
     const cropW = sourceRatio > NEWS_COVER_RATIO ? ih * NEWS_COVER_RATIO : iw;
@@ -77,7 +87,21 @@ export async function prepareNewsCover(source: File): Promise<PreparedNewsCover>
       originalWidth: iw, originalHeight: ih, outputWidth, outputHeight, cropped,
     };
   } finally {
-    image.close();
+    if ("close" in image && typeof image.close === "function") image.close();
+  }
+}
+
+async function decodeWithImageElement(source: File): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(source);
+  try {
+    return await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("Immagine JPEG non leggibile."));
+      img.src = url;
+    });
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }
 
