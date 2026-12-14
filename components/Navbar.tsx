@@ -174,7 +174,7 @@ const navbarStyles = `
 }
 `;
 
-export default function Navbar({ fromSubpage = false, activePage = "news" }: { fromSubpage?: boolean; activePage?: "news" | "photogallery" }) {
+export default function Navbar({ fromSubpage = false, activePage = "news" }: { fromSubpage?: boolean; activePage?: "news" | "photogallery" | "calendario" }) {
   const checkboxRef = useRef<HTMLInputElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("inizio");

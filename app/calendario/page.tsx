@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -8,6 +8,7 @@ import {
   type CategoryId, type VolleyMatch,
 } from "../../data/matches";
 import standingsSnapshot from "../../data/standings-b2-2026.json";
+import { fetchLatestFipavStanding, type FipavStanding } from "../../lib/fipavStandings";
 
 /**
  * V30 — selettore squadra nella Hero, filtri sincronizzati, classifica Serie B2: CSS incluso nel file, nessuna dipendenza
@@ -328,6 +329,7 @@ type Props = {
   setCategory: (value: "all" | CategoryId) => void;
   tab: Tab;
   setTab: (value: Tab) => void;
+  standing: FipavStanding | null;
 };
 
 const CATEGORY_SHORT: Record<CategoryId, string> = {
@@ -418,7 +420,7 @@ function MatchCard({ match }: { match: VolleyMatch }) {
   );
 }
 
-function MatchesSection({ mode = "full", category, setCategory, tab, setTab }: Props) {
+function MatchesSection({ mode = "full", category, setCategory, tab, setTab, standing }: Props) {
   const categoryLabel = category === "all" ? "Tutte le squadre" : categories.find((item) => item.id === category)?.label ?? "Squadra";
 
   const rows = useMemo(() => {
@@ -437,6 +439,11 @@ function MatchesSection({ mode = "full", category, setCategory, tab, setTab }: P
 
   const standingsCategory = category === "all" ? "serie-b2" : category;
   const standingsUrl = standingsLinks[standingsCategory];
+  const publishedTeams = standing?.teams ?? STANDINGS_TEAMS;
+  const publishedRound = standing?.round_label ?? STANDINGS_ROUND;
+  const publishedLabel = standing
+    ? "Ultimo caricamento FIPAV: " + new Intl.DateTimeFormat("it-IT", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Rome" }).format(new Date(standing.imported_at))
+    : STANDINGS_LABEL;
   return (
     <section className={`${"mv28-matchesWidget"} ${mode === "compact" ? "mv28-compactWidget" : ""}`} aria-label="Calendario e risultati Molinari Volley">
       {mode === "full" ? (
@@ -481,9 +488,12 @@ function MatchesSection({ mode = "full", category, setCategory, tab, setTab }: P
               <div>
                 <span className="mv28-miniEyebrow">SERIE B2 FEMMINILE · GIRONE I</span>
                 <h2>LA CLASSIFICA<span></span></h2>
-                <p>Stagione {standingsSnapshot.season} · {STANDINGS_ROUND} · <strong>{STANDINGS_LABEL}</strong>.</p>
+                <p>Stagione {standing?.season ?? standingsSnapshot.season} · {publishedRound} · <strong>{publishedLabel}</strong>.</p>
               </div>
-              <a className="mv28-rankingSource" href={STANDINGS_SOURCE} target="_blank" rel="noopener noreferrer">Vedi fonte ↗</a>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+                <a className="mv28-rankingSource" href={standing?.source_url ?? STANDINGS_SOURCE} target="_blank" rel="noopener noreferrer">Vedi fonte ↗</a>
+                <Link href="/admin/classifica/" style={{ color: "#2456a6", fontSize: 11, fontWeight: 900, textDecoration: "underline", textUnderlineOffset: 6 }}>ACCESSO REDAZIONE ↗</Link>
+              </div>
             </div>
             <div className="mv28-rankingScroll" tabIndex={0} aria-label="Scorri orizzontalmente la classifica su schermi piccoli">
               <table className="mv28-rankingTable">
@@ -500,7 +510,7 @@ function MatchesSection({ mode = "full", category, setCategory, tab, setTab }: P
                   </tr>
                 </thead>
                 <tbody>
-                  {STANDINGS_TEAMS.map((entry) => (
+                  {publishedTeams.map((entry) => (
                     <tr key={entry.name} className={entry.molinari ? "mv28-ourTeam" : ""}>
                       <td className="mv28-position">{String(entry.position).padStart(2,"0")}</td>
                       <th scope="row" className="mv28-rankingTeam">
@@ -519,7 +529,7 @@ function MatchesSection({ mode = "full", category, setCategory, tab, setTab }: P
             </div>
             <div className="mv28-rankingFoot">
               <span><strong>G</strong> gare · <strong>V</strong> vittorie · <strong>S</strong> sconfitte · <strong>SV/SP</strong> set vinti/persi · <strong>PT</strong> punti</span>
-              <span>Posizioni FIPAV nell'ordine ufficiale; aggiornamento automatico solo dopo la verifica della fonte.</span>
+              <span>Fonte: classifica ufficiale FIPAV. Aggiornata dalla redazione tramite Excel; non in tempo reale.</span>
             </div>
           </div>
         ) : (
@@ -569,6 +579,20 @@ function MatchesSection({ mode = "full", category, setCategory, tab, setTab }: P
 export default function CalendarioPage() {
   const [category, setCategory] = useState<"all" | CategoryId>("serie-b2");
   const [tab, setTab] = useState<Tab>("next");
+  const [standing, setStanding] = useState<FipavStanding | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    async function refreshStanding() {
+      try {
+        const latest = await fetchLatestFipavStanding();
+        if (mounted && latest) setStanding(latest);
+      } catch { /* La classifica statica resta disponibile se Supabase non risponde. */ }
+    }
+    void refreshStanding();
+    const timer = window.setInterval(() => { void refreshStanding(); }, 5 * 60 * 1000);
+    return () => { mounted = false; window.clearInterval(timer); };
+  }, []);
   const categoryLabel = category === "all" ? "Tutte le squadre" : categories.find((item) => item.id === category)?.label ?? "Squadra";
   const categoryAbbr = category === "all" ? "TUTTE" : CATEGORY_SHORT[category];
 
@@ -646,9 +670,9 @@ export default function CalendarioPage() {
                 <p className={"mv28-sectionIndex"}>01 / IL NOSTRO CAMPIONATO</p>
                 <h2>IL CAMPO <span>PARLA.</span></h2>
               </div>
-              <p>Seleziona la categoria e scopri gli appuntamenti. I dati vengono aggiornati manualmente a partire dalle fonti sportive.</p>
+              <p>Seleziona la categoria e scopri gli appuntamenti. La classifica FIPAV viene aggiornata periodicamente dalla redazione tramite Excel ufficiale.</p>
             </div>
-            <MatchesSection category={category} setCategory={(value) => selectCategory(value)} tab={tab} setTab={setTab} />
+            <MatchesSection category={category} setCategory={(value) => selectCategory(value)} tab={tab} setTab={setTab} standing={standing} />
           </div>
         </section>
 
