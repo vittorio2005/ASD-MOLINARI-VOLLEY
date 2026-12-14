@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { YOUTUBE_URL } from "../data/club";
 
 const videoStyles = String.raw`
@@ -23,13 +22,7 @@ const videoStyles = String.raw`
 `;
 
 export default function ClubVideo() {
-  const [available, setAvailable] = useState(false);
-  useEffect(() => {
-    let current = true;
-    fetch("/ASD-MOLINARI-VOLLEY/videos/molinari-presentazione.mp4", { method:"HEAD" })
-      .then(result => { if (current) setAvailable(result.ok && (result.headers.get("content-type") || "").includes("video")); })
-      .catch(() => { if (current) setAvailable(false); });
-    return () => { current = false; };
+  return () => { current = false; };
   }, []);
   return (
     <section className="mv-video-section" id="video" aria-labelledby="mv-video-title">
@@ -40,13 +33,10 @@ export default function ClubVideo() {
           <p className="mv-video-lead">Il PalaVesuvio, il campo e le persone che danno vita alla nostra passione per la pallavolo.</p>
         </div>
         <div className="mv-video-frame">
-          {available ? <video controls playsInline preload="metadata" poster="/ASD-MOLINARI-VOLLEY/videos/molinari-poster.jpg" aria-label="Video di presentazione della Molinari Volley">
+          <video controls playsInline preload="metadata" poster="/ASD-MOLINARI-VOLLEY/videos/molinari-poster.jpg" aria-label="Video di presentazione della Molinari Volley">
             <source src="/ASD-MOLINARI-VOLLEY/videos/molinari-presentazione.mp4" type="video/mp4" />
             Il tuo browser non supporta la riproduzione video.
-          </video> : <div className="mv-video-coming">
-            <strong>IL CAMPO CI ASPETTA.</strong>
-            <span>Il video di presentazione sarà disponibile qui dopo la pubblicazione del materiale autorizzato.</span>
-          </div>}
+          </video>
         </div>
         <div className="mv-video-footer">
           <p>Un racconto del nostro mondo. Per i video con persone riconoscibili, la società verifica le autorizzazioni prima della pubblicazione.</p>
