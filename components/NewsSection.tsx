@@ -294,7 +294,7 @@ export default function NewsSection({ limit, index = "05" }: Props) {
             </div>
             <div className="mv-news-actions">
               {typeof limit === "number" ? <a className="mv-news-link" href={galleryBasePath + "/news/"}>TUTTI I COMUNICATI ↗</a> : null}
-              <a className="mv-news-link" href={galleryBasePath + "/admin/news/"}>ACCESSO REDAZIONE ↗</a>
+              <a className="mv-news-link" href={galleryBasePath + "/admin/"}>ACCESSO REDAZIONE ↗</a>
             </div>
           </>
         ) : null}

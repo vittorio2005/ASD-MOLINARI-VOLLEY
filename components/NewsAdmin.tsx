@@ -372,6 +372,7 @@ export default function NewsAdmin() {
       <style dangerouslySetInnerHTML={{ __html: adminCSS }} />
       <div className="mv-editor-wrap">
         <p className="mv-editor-tag">AREA RISERVATA / COMUNICATI STAMPA</p>
+        <a href={galleryBasePath + "/admin/"} style={{ display: "inline-flex", marginBottom: 16, color: "#2456a6", fontSize: 12, fontWeight: 900, textDecoration: "underline", textUnderlineOffset: 5 }}>← Torna al pannello redazione</a>
         <h1>REDAZIONE<br/><span>MOLINARI.</span></h1>
         <p className="mv-editor-sub">Crea, modifica e pubblica i comunicati ufficiali. Il pubblico non può inserire contenuti. La protezione è gestita da autenticazione Supabase, verifica in due fattori e policy RLS.</p>
         {!galleryConfigured ? <div className="mv-editor-panel">Configura Supabase prima di attivare la redazione. Consulta <code>docs/CONFIGURARE_NEWS.md</code>.</div> : null}

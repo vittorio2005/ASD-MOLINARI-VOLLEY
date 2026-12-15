@@ -261,10 +261,10 @@ export default function Navbar({ fromSubpage = false, activePage = "news" }: { f
 
           <a className="mv18-join" href={menuHref("#contatti")}><span>Unisciti a Noi</span><Arrow /></a>
           {showGalleryAccess ? (
-            <a className="mv18-gallery-access" href="/ASD-MOLINARI-VOLLEY/admin/photogallery/"
-              aria-label={isGalleryAdmin ? "Gestisci gli album della Photogallery" : "Accedi al pannello della Photogallery"}>
+            <a className="mv18-gallery-access" href="/ASD-MOLINARI-VOLLEY/admin/"
+              aria-label={isGalleryAdmin ? "Apri il pannello redazione Molinari Volley" : "Accedi al pannello redazione Molinari Volley"}>
               <span aria-hidden="true">🔒</span>
-              <span>{isGalleryAdmin ? "Gestisci album" : "Accedi"}</span>
+              <span>{isGalleryAdmin ? "Pannello redazione" : "Accesso redazione"}</span>
               <span aria-hidden="true">↗</span>
             </a>
           ) : null}
@@ -294,10 +294,10 @@ export default function Navbar({ fromSubpage = false, activePage = "news" }: { f
             </a>
           ))}
           {showGalleryAccess ? (
-            <a href="/ASD-MOLINARI-VOLLEY/admin/photogallery/" onClick={closeMenu} className="mv18-mobile-admin"
-              aria-label={isGalleryAdmin ? "Gestisci gli album della Photogallery" : "Accedi al pannello della Photogallery"}>
+            <a href="/ASD-MOLINARI-VOLLEY/admin/" onClick={closeMenu} className="mv18-mobile-admin"
+              aria-label={isGalleryAdmin ? "Apri il pannello redazione Molinari Volley" : "Accedi al pannello redazione Molinari Volley"}>
               <span aria-hidden="true">🔒</span>
-              <span>{isGalleryAdmin ? "GESTISCI ALBUM" : "ACCEDI"}</span>
+              <span>{isGalleryAdmin ? "PANNELLO REDAZIONE" : "ACCESSO REDAZIONE"}</span>
               <span aria-hidden="true">↗</span>
             </a>
           ) : null}

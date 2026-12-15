@@ -172,6 +172,7 @@ export default function GalleryAdmin() {
       <div className="mvg-hero">
         <div className="mvg-wrap">
           <p className="mvg-kicker">AREA RISERVATA / SOCIETÀ</p>
+          <a href="/ASD-MOLINARI-VOLLEY/admin/" style={{ color: "#ffafd1", display: "inline-flex", marginBottom: 18, fontWeight: 900, fontSize: 12, textDecoration: "underline", textUnderlineOffset: 5 }}>← Torna al pannello redazione</a>
           <h1 className="mvg-title">GESTIONE<br/><span>PHOTOGALLERY.</span></h1>
           <p>Crea album, carica le fotografie delle partite e pubblicale sul sito senza modificare il codice.</p>
         </div>

@@ -81,7 +81,7 @@ export async function loginGallery(email: string, password: string): Promise<Gal
     "/rest/v1/gallery_admins?select=user_id&user_id=eq." + encodeURIComponent(session.user.id),
     {}, session.access_token
   );
-  if (!rows.length) throw new Error("Questo account non è autorizzato a gestire la Photogallery.");
+  if (!rows.length) throw new Error("Questo account non è autorizzato alla redazione della società.");
   return session;
 }
 

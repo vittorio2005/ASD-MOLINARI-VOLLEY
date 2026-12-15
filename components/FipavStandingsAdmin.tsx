@@ -188,6 +188,7 @@ export default function FipavStandingsAdmin() {
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <div className="mv-fipav-wrap">
         <p className="mv-fipav-top">AREA RISERVATA / CLASSIFICA FIPAV</p>
+        <Link href="/admin/" style={{ display: "inline-flex", margin: "8px 0 16px", color: "#2456a6", fontWeight: 900, fontSize: 12, textDecoration: "underline", textUnderlineOffset: 5 }}>← Torna al pannello redazione</Link>
         <h1>GESTIONE <span>CLASSIFICA.</span></h1>
         <p className="mv-fipav-lead">
           Importa l'Excel ufficiale della Serie B2 femminile, Girone I: classifica, risultati e calendario. Il file viene controllato

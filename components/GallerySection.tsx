@@ -221,7 +221,7 @@ export default function GallerySection() {
         <div className="mvg-bottom">
           <p className="mvg-note">Scorri le fotografie con le frecce o seleziona le immagini laterali.</p>
           <div className="mvg-bottomActions">
-            <a className="mvg-adminLink" href={galleryBasePath + "/admin/photogallery/"} aria-label="Accedi all'area riservata della redazione Photogallery">ACCESSO REDAZIONE <span aria-hidden="true">↗</span></a>
+            <a className="mvg-adminLink" href={galleryBasePath + "/admin/"} aria-label="Accedi all'area riservata della redazione Photogallery">ACCESSO REDAZIONE <span aria-hidden="true">↗</span></a>
             <a className="mvg-btn" href={galleryBasePath + "/photogallery/"}>TUTTE LE FOTO <span aria-hidden="true">↗</span></a>
           </div>
         </div>
